@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>链上桌面 · ChainDesk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314171c'/%3E%3Crect x='4' y='4' width='24' height='24' rx='4' fill='none' stroke='%23e5a93b' stroke-width='2.5'/%3E%3Cpath d='M10 12h12M10 16h8M10 20h10' stroke='%23e5a93b' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/desk.css">
+</head>
+<body>
+  <!-- 开机界面：真实自检日志，非假动画 -->
+  <div id="boot-screen" class="boot-screen" role="dialog" aria-label="链上桌面开机自检">
+    <div class="boot-panel">
+      <div class="boot-head">
+        <div class="boot-title">
+          <span class="boot-dot" id="boot-dot"></span>
+          <strong>链上桌面</strong>
+          <span class="boot-sub">只读 eth_call · 不连钱包 · 不签名 · 不花钱</span>
+        </div>
+        <button id="boot-skip" class="btn-ghost" type="button">直接进桌面</button>
+      </div>
+      <div id="boot-log" class="boot-log" aria-live="polite"></div>
+      <div class="boot-foot">
+        <span id="boot-status">正在启动…</span>
+        <span class="boot-tag">试做原型</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 桌面本体 -->
+  <div id="desktop" class="desktop" aria-label="链上桌面">
+    <div id="desktop-icons" class="desktop-icons" role="list"></div>
+    <div id="window-layer" class="window-layer"></div>
+  </div>
+
+  <!-- 底部任务栏 -->
+  <footer id="taskbar" class="taskbar" aria-label="任务栏">
+    <button id="start-btn" class="start-btn" type="button" aria-haspopup="true" aria-expanded="false">
+      <span class="start-mark">▣</span>
+      <span>应用</span>
+    </button>
+    <div id="taskbar-wins" class="taskbar-wins" role="tablist"></div>
+    <div class="taskbar-tray">
+      <button id="tray-chain" class="tray-pill" type="button" title="当前链与块号（点击切换或刷新）">
+        <span class="tray-dot" id="tray-dot"></span>
+        <span id="tray-chain-text">连接中…</span>
+      </button>
+      <button id="tray-gas" class="tray-pill mono" type="button" title="本次会话累计执行 gas">
+        <span id="tray-gas-text">0 gas</span>
+      </button>
+      <span id="tray-clock" class="tray-clock mono">--:--</span>
+    </div>
+  </footer>
+
+  <!-- 应用启动菜单 -->
+  <div id="start-menu" class="start-menu hidden" role="menu"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
