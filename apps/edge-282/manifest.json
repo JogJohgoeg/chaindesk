@@ -1,0 +1,34 @@
+{
+  "id": "edge-282",
+  "name": "282-732 链上站",
+  "shortName": "282链上站",
+  "summary": "282.732.tape · BNB Chain 链上版 21 NAND",
+  "icon": "282",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "tape",
+  "defaultInstalled": false,
+  "removable": true,
+  "source": "https://282-732.aihashrate.stream/",
+  "network": {
+    "required": true,
+    "domains": [
+      "282-732.aihashrate.stream",
+      "mcp.aihashrate.stream"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 640,
+    "height": 480
+  },
+  "web": {
+    "mode": "card",
+    "url": "https://282-732.aihashrate.stream/",
+    "corsReadable": false,
+    "tapeName": "282.732.tape",
+    "desc": "21 NAND 的 BNB Chain 链上版本（282.732.tape）：文件写在 BNB Chain 合约容器里，网关每次打开逐字节核对。",
+    "embedReason": "边缘站响应头 CSP 含 frame-ancestors 'none'，浏览器禁止嵌入。"
+  }
+}

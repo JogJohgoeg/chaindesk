@@ -1,0 +1,28 @@
+{
+  "id": "physics",
+  "name": "链上物理学",
+  "shortName": "物理学",
+  "summary": "链上计算机说明书（《链上硬件物理》15 页 + 常数表）",
+  "icon": "书",
+  "version": "1.1.0",
+  "type": "builtin",
+  "entry": "./apps/physics/app.js",
+  "group": "core",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://nand.aihashrate.stream/physics/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups",
+  "network": {
+    "required": true,
+    "domains": [
+      "nand.aihashrate.stream"
+    ],
+    "frameOrigins": [
+      "https://nand.aihashrate.stream"
+    ]
+  },
+  "window": {
+    "width": 960,
+    "height": 620
+  }
+}

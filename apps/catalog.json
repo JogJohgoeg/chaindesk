@@ -1,0 +1,631 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "id": "core",
+      "label": "链上电脑"
+    },
+    {
+      "id": "sites",
+      "label": "主站展示"
+    },
+    {
+      "id": "tape",
+      "label": "Tape 与链上"
+    },
+    {
+      "id": "repos",
+      "label": "开源仓库"
+    }
+  ],
+  "packages": [
+    {
+      "id": "bard",
+      "name": "吟游诗人",
+      "shortName": "吟游诗人",
+      "summary": "真链只读逐字续写英文故事（TC16I001 / stories260K）",
+      "icon": "诗",
+      "version": "1.1.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "桌面内置（本地模型字节码 + 公开只读 RPC）",
+      "network": {
+        "required": true,
+        "domains": [
+          "bsc-dataseed.bnbchain.org",
+          "rpc.xlayer.tech"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 680,
+        "height": 555
+      },
+      "manifest": "apps/bard/manifest.json"
+    },
+    {
+      "id": "chainpc",
+      "name": "链上计算机",
+      "shortName": "链上计算机",
+      "summary": "minc 第四版 C 子集编译成 EVM 真链只读跑",
+      "icon": "C",
+      "version": "1.1.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "桌面内置（浏览器编译器 + 公开只读 RPC）",
+      "network": {
+        "required": true,
+        "domains": [
+          "bsc-dataseed.bnbchain.org",
+          "rpc.xlayer.tech"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 720,
+        "height": 580
+      },
+      "manifest": "apps/chainpc/manifest.json"
+    },
+    {
+      "id": "physics",
+      "name": "链上物理学",
+      "shortName": "物理学",
+      "summary": "链上计算机说明书（《链上硬件物理》15 页 + 常数表）",
+      "icon": "书",
+      "version": "1.1.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://nand.aihashrate.stream/physics/",
+      "network": {
+        "required": true,
+        "domains": [
+          "nand.aihashrate.stream"
+        ],
+        "frameOrigins": [
+          "https://nand.aihashrate.stream"
+        ]
+      },
+      "window": {
+        "width": 960,
+        "height": 620
+      },
+      "manifest": "apps/physics/manifest.json"
+    },
+    {
+      "id": "terminal",
+      "name": "终端",
+      "shortName": "终端",
+      "summary": "命令行运行 bard / runc / sites / pkg / open / gas",
+      "icon": ">_",
+      "version": "1.1.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "桌面内置",
+      "network": {
+        "required": true,
+        "domains": [
+          "bsc-dataseed.bnbchain.org",
+          "rpc.xlayer.tech"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 660,
+        "height": 480
+      },
+      "manifest": "apps/terminal/manifest.json"
+    },
+    {
+      "id": "monitor",
+      "name": "资源监视",
+      "shortName": "资源监视",
+      "summary": "按调用明细展示每次真链请求的 gas、块号、体积与耗时",
+      "icon": "表",
+      "version": "1.1.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "桌面内置（本地内存遥测）",
+      "network": {
+        "required": false,
+        "domains": [],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 760,
+        "height": 460
+      },
+      "manifest": "apps/monitor/manifest.json"
+    },
+    {
+      "id": "appstore",
+      "name": "软件管理",
+      "shortName": "软件管理",
+      "summary": "安装与卸载目录里的应用与站点（记在本机浏览器）",
+      "icon": "装",
+      "version": "1.0.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": false,
+      "source": "桌面内置（apps/catalog.json）",
+      "network": {
+        "required": false,
+        "domains": [],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 760,
+        "height": 560
+      },
+      "manifest": "apps/appstore/manifest.json"
+    },
+    {
+      "id": "about",
+      "name": "关于",
+      "shortName": "关于",
+      "summary": "原理、模型许可、软件目录、限制与实测可复核范围",
+      "icon": "？",
+      "version": "1.1.0",
+      "type": "builtin",
+      "group": "core",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://github.com/JogJohgoeg/chaindesk",
+      "network": {
+        "required": false,
+        "domains": [],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 680,
+        "height": 560
+      },
+      "manifest": "apps/about/manifest.json"
+    },
+    {
+      "id": "nand",
+      "name": "21 NAND 主站",
+      "shortName": "21 NAND",
+      "summary": "21 个 NAND 门开车、在线演示与公开芯片图库",
+      "icon": "21",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "sites",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://nand.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "nand.aihashrate.stream"
+        ],
+        "frameOrigins": [
+          "https://nand.aihashrate.stream"
+        ]
+      },
+      "window": {
+        "width": 900,
+        "height": 600
+      },
+      "manifest": "apps/nand/manifest.json",
+      "webMode": "iframe"
+    },
+    {
+      "id": "gate",
+      "name": "门电路大脑",
+      "shortName": "门电路大脑",
+      "summary": "BitCPM4-1B 显卡逐门推理聊天（点确认后再加载）",
+      "icon": "脑",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "sites",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://nand.aihashrate.stream/gate/",
+      "network": {
+        "required": true,
+        "domains": [
+          "nand.aihashrate.stream"
+        ],
+        "frameOrigins": [
+          "https://nand.aihashrate.stream"
+        ]
+      },
+      "window": {
+        "width": 880,
+        "height": 580
+      },
+      "manifest": "apps/gate/manifest.json",
+      "webMode": "iframe-confirm"
+    },
+    {
+      "id": "aihashrate",
+      "name": "AI Hashrate",
+      "shortName": "AI算力站",
+      "summary": "本地 LLM 显卡适配与任务耗时/功耗/成本测算",
+      "icon": "AI",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "sites",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "aihashrate.stream",
+          "www.aihashrate.stream"
+        ],
+        "frameOrigins": [
+          "https://aihashrate.stream",
+          "https://www.aihashrate.stream"
+        ]
+      },
+      "window": {
+        "width": 900,
+        "height": 600
+      },
+      "manifest": "apps/aihashrate/manifest.json",
+      "webMode": "iframe"
+    },
+    {
+      "id": "tapemule",
+      "name": "TapeMule 预览",
+      "shortName": "TapeMule",
+      "summary": "电路容器上的电骡式分片群（静态预览）",
+      "icon": "骡",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "sites",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://jogjohgoeg.github.io/tapemule-preview/",
+      "network": {
+        "required": true,
+        "domains": [
+          "jogjohgoeg.github.io"
+        ],
+        "frameOrigins": [
+          "https://jogjohgoeg.github.io"
+        ]
+      },
+      "window": {
+        "width": 860,
+        "height": 580
+      },
+      "manifest": "apps/tapemule/manifest.json",
+      "webMode": "iframe"
+    },
+    {
+      "id": "intc16",
+      "name": "INT-C16 芯片",
+      "shortName": "INT-C16",
+      "summary": "一枚会讲故事的整数芯片（三值 NAND+LATCH 研究页）",
+      "icon": "芯",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "sites",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://jogjohgoeg.github.io/nand-llama-research/",
+      "network": {
+        "required": true,
+        "domains": [
+          "jogjohgoeg.github.io"
+        ],
+        "frameOrigins": [
+          "https://jogjohgoeg.github.io"
+        ]
+      },
+      "window": {
+        "width": 880,
+        "height": 580
+      },
+      "manifest": "apps/intc16/manifest.json",
+      "webMode": "iframe"
+    },
+    {
+      "id": "nand-backup",
+      "name": "21 NAND 备份站",
+      "shortName": "NAND备份",
+      "summary": "21 NAND 主站的 GitHub Pages 镜像",
+      "icon": "备",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "sites",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://jogjohgoeg.github.io/nand-driver/",
+      "network": {
+        "required": true,
+        "domains": [
+          "jogjohgoeg.github.io"
+        ],
+        "frameOrigins": [
+          "https://jogjohgoeg.github.io"
+        ]
+      },
+      "window": {
+        "width": 880,
+        "height": 580
+      },
+      "manifest": "apps/nand-backup/manifest.json",
+      "webMode": "iframe"
+    },
+    {
+      "id": "mcp",
+      "name": "TapeOut MCP",
+      "shortName": "Tape MCP",
+      "summary": "只读查工具、站点总表与链上电路信息",
+      "icon": "MP",
+      "version": "1.0.0",
+      "type": "tool",
+      "group": "tape",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://mcp.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 740,
+        "height": 560
+      },
+      "manifest": "apps/mcp/manifest.json"
+    },
+    {
+      "id": "shortlink",
+      "name": "链上短链接",
+      "shortName": "短链接",
+      "summary": "s.aihashrate.stream 只读查任意短链指向",
+      "icon": "s/",
+      "version": "1.0.0",
+      "type": "tool",
+      "group": "tape",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://s.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "s.aihashrate.stream",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 660,
+        "height": 500
+      },
+      "manifest": "apps/shortlink/manifest.json"
+    },
+    {
+      "id": "tape-gw",
+      "name": "tape:// 网关",
+      "shortName": "tape网关",
+      "summary": "查 .tape 链上名字与站点文件清单",
+      "icon": "tp",
+      "version": "1.0.0",
+      "type": "tool",
+      "group": "tape",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://tape.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "tape.aihashrate.stream",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 720,
+        "height": 540
+      },
+      "manifest": "apps/tape-gw/manifest.json"
+    },
+    {
+      "id": "edge-282",
+      "name": "282-732 链上站",
+      "shortName": "282链上站",
+      "summary": "282.732.tape · BNB Chain 链上版 21 NAND",
+      "icon": "282",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "tape",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://282-732.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "282-732.aihashrate.stream",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 640,
+        "height": 480
+      },
+      "manifest": "apps/edge-282/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "edge-1-2-245",
+      "name": "TapeID 链上站",
+      "shortName": "TapeID站",
+      "summary": "1.2.245.tape · X Layer 电路发币与领取页",
+      "icon": "ID",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "tape",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://1-2-245.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "1-2-245.aihashrate.stream",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 640,
+        "height": 480
+      },
+      "manifest": "apps/edge-1-2-245/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "edge-288",
+      "name": "身份验证器",
+      "shortName": "验证器",
+      "summary": "288.732.tape · 两步验证码生成器",
+      "icon": "码",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "tape",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://288-732.aihashrate.stream/",
+      "network": {
+        "required": true,
+        "domains": [
+          "288-732.aihashrate.stream",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 640,
+        "height": 480
+      },
+      "manifest": "apps/edge-288/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "bem",
+      "name": "21nand.bem.city",
+      "shortName": "bem链上站",
+      "summary": "BSC 链上合约网关入口站",
+      "icon": "BM",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "tape",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://21nand.bem.city/",
+      "network": {
+        "required": true,
+        "domains": [
+          "21nand.bem.city",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 640,
+        "height": 480
+      },
+      "manifest": "apps/bem/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "tt-hardwired",
+      "name": "硅片 3D 版图",
+      "shortName": "硅片版图",
+      "summary": "tt-nand-hardwired · SKY130 硬连线电路",
+      "icon": "硅",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "repos",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://jogjohgoeg.github.io/tt-nand-hardwired/",
+      "network": {
+        "required": true,
+        "domains": [
+          "jogjohgoeg.github.io",
+          "github.com"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 620,
+        "height": 440
+      },
+      "manifest": "apps/tt-hardwired/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "taps",
+      "name": "TAP 协议提案",
+      "shortName": "TAP提案",
+      "summary": "TapeOut & DeWEB 公开协议标准（TAP-01 / TAP-10）",
+      "icon": "TP",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "repos",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://github.com/JogJohgoeg/TAPs",
+      "network": {
+        "required": true,
+        "domains": [
+          "github.com"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 620,
+        "height": 440
+      },
+      "manifest": "apps/taps/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "tapeid-repo",
+      "name": "TapeID 仓库",
+      "shortName": "TapeID码",
+      "summary": "电路发币工具与链上站点打包源码",
+      "icon": "源",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "repos",
+      "defaultInstalled": false,
+      "removable": true,
+      "source": "https://github.com/JogJohgoeg/tapeid",
+      "network": {
+        "required": true,
+        "domains": [
+          "github.com"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 620,
+        "height": 440
+      },
+      "manifest": "apps/tapeid-repo/manifest.json",
+      "webMode": "card"
+    }
+  ]
+}

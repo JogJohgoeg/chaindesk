@@ -1,22 +1,23 @@
 # 链上桌面（ChainDesk · 试做原型，未经他人复核）
 
-打开网页即启动的纯静态桌面与全站点总入口。内置的链上电脑应用通过公开节点只读 `eth_call` + 状态覆盖（state override）在真链（BSC / X Layer）上执行计算，同时把 `aihashrate.stream`、`nand.aihashrate.stream`、`tape` 接口与链上站、以及公开 GitHub 站点收进统一桌面窗口。
+打开网页即启动的纯静态桌面与全站点总入口。所有应用与站点均封装为独立软件包（`apps/<id>/manifest.json`），在桌面「软件管理」中可按需安装、卸载（访客装卸记录仅存于各自浏览器 `localStorage`，卸载即关闭窗口、移除图标与命令并清理该软件保存的数据）。
 
 > **照实说明**：链上并没有存着这台桌面、计算机或语言模型；每次链上计算都是随只读请求临时送入空地址执行。不连钱包、不签名、不发交易、不花钱。纯静态零依赖（无 CDN、无 npm、无外部字体、无统计脚本、无构建步骤）。
 
-## 包含应用与接入站点
-- **链上电脑（核心应用）**：
-  - **吟游诗人**：真链只读逐字续写英文儿童故事（支持 `TC16I001` 与 Karpathy `stories260K` MIT 两个模型），带教科书相关章节快捷跳转。
-  - **链上计算机**：浏览器内嵌 `minc` 第四版 C 子集编译器（256 位有符号 `int`），直接编成 EVM 字节码并在真链只读运行，带教科书相关章节快捷跳转。
-  - **链上物理学**：内嵌阅读《链上硬件物理》全部 15 页（第 0–11 章、常数表、实验索引、术语表），含目录侧栏与翻页。
-  - **终端**：命令行使用 `bard`、`runc`、`sites`、`open`、`gas`、`chain`、`dmesg`、`help`。
-  - **资源监视**：按调用明细展示每次链上调用的执行 gas、块号、请求体积与耗时。
-  - **关于**：原理、模型许可、全站点清单、限制与本版实测可复核范围。
-- **主站与展示（窗口内嵌）**：21 NAND 主站（含 `/app/`、`/gallery/` 芯片图库、`/bard/`、`/machine/`）、门电路大脑（确认后再加载，不自动拉大文件）、AI Hashrate（含 `www` 同源站）、TapeMule 预览、INT-C16 芯片、21 NAND GitHub Pages 备份站。
-- **Tape 接口与链上站（只读工具 / 状态卡）**：TapeOut MCP 只读交互查询、链上短链接只读解析（`s.aihashrate.stream`）、`tape://` 网关名字与链上文件清单查询（`tape.aihashrate.stream`）、`282-732` / `1-2-245` / `288-732` 三个边缘站、`21nand.bem.city`。
-- **开源仓库（项目状态卡）**：`tt-nand-hardwired`（SKY130 硅片 3D 版图）、`TAPs`（TAP-01 / TAP-10 协议提案）、`tapeid` 源码仓库。私有仓库与未挂自定义域名的内部 Worker 不收录。
+## 软件包结构
+- `apps/<id>/manifest.json`：单个软件包的名称、图标、版本、类型（`builtin` 内置应用 / `web` 网站应用 / `tool` 小工具）、入口、联网域名、是否默认安装与分组。
+- `apps/catalog.json`：全部经审核可装软件的总目录（共 23 个软件包，默认安装 15 个，其余 8 个在「软件管理」一键安装）。
+- `_headers`：CSP 的 `frame-src` 白名单由 `tools/app.py` 自动根据目录生成，不手写防漏。
 
-## 本地运行
+## 加新站 / 撤旧站（十行速查，详见 `apps/APPS_GUIDE.md`）
+1. 看列表：`python3 tools/app.py list`
+2. 加新站：`python3 tools/app.py add my-site --name "新站名" --url "https://example.com/" --summary "一句话说明" --mode iframe`（对方不让嵌用 `--mode card`）
+3. 撤旧站：`python3 tools/app.py remove my-site`
+4. 手改清单后同步目录与 `_headers`：`python3 tools/app.py sync`
+5. 上线生效：本机打开验过后，提交推送 GitHub 并重新部署 Cloudflare Pages 项目 `chaindesk`。
+6. **为什么不做「从任意网址安装」**：让访客装任意外部网址等于在主人的域名下加载不受控页面，存在跨站信任风险；因此只允许安装目录内经主人审核的软件包，且内嵌网站一律加最小权限 `sandbox`。
+
+## 本地运行与自测
 ```sh
 python3 -m http.server 8788 --bind 127.0.0.1
 ```

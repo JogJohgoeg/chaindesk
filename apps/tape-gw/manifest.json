@@ -1,0 +1,30 @@
+{
+  "id": "tape-gw",
+  "name": "tape:// 网关",
+  "shortName": "tape网关",
+  "summary": "查 .tape 链上名字与站点文件清单",
+  "icon": "tp",
+  "version": "1.0.0",
+  "type": "tool",
+  "entry": "./apps/tape-gw/app.js",
+  "group": "tape",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://tape.aihashrate.stream/",
+  "network": {
+    "required": true,
+    "domains": [
+      "tape.aihashrate.stream",
+      "mcp.aihashrate.stream"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 720,
+    "height": 540
+  },
+  "tool": {
+    "desc": "tape:// 网关引导页：输入链上名字跳到对应子域名，由 Service Worker 直接从链上读取并按哈希核对。",
+    "embedReason": "网关依赖 Service Worker 接管同源请求，跨站 iframe 下受浏览器隔离限制；桌内改做真查 .tape 名字与链上文件清单工具。"
+  }
+}

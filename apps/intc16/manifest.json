@@ -1,0 +1,40 @@
+{
+  "id": "intc16",
+  "name": "INT-C16 芯片",
+  "shortName": "INT-C16",
+  "summary": "一枚会讲故事的整数芯片（三值 NAND+LATCH 研究页）",
+  "icon": "芯",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "sites",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://jogjohgoeg.github.io/nand-llama-research/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups",
+  "network": {
+    "required": true,
+    "domains": [
+      "jogjohgoeg.github.io"
+    ],
+    "frameOrigins": [
+      "https://jogjohgoeg.github.io"
+    ]
+  },
+  "window": {
+    "width": 880,
+    "height": 580
+  },
+  "web": {
+    "mode": "iframe",
+    "url": "https://jogjohgoeg.github.io/nand-llama-research/",
+    "corsReadable": true,
+    "desc": "一枚会讲故事的整数芯片 · INT-C16（Llama-3.1 架构三值小模型纯 NAND+LATCH 网表研究页面）。",
+    "extraLinks": [
+      {
+        "label": "GitHub 仓库",
+        "url": "https://github.com/JogJohgoeg/nand-llama-research"
+      }
+    ]
+  }
+}

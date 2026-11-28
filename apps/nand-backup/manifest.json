@@ -1,0 +1,40 @@
+{
+  "id": "nand-backup",
+  "name": "21 NAND 备份站",
+  "shortName": "NAND备份",
+  "summary": "21 NAND 主站的 GitHub Pages 镜像",
+  "icon": "备",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "sites",
+  "defaultInstalled": false,
+  "removable": true,
+  "source": "https://jogjohgoeg.github.io/nand-driver/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups",
+  "network": {
+    "required": true,
+    "domains": [
+      "jogjohgoeg.github.io"
+    ],
+    "frameOrigins": [
+      "https://jogjohgoeg.github.io"
+    ]
+  },
+  "window": {
+    "width": 880,
+    "height": 580
+  },
+  "web": {
+    "mode": "iframe",
+    "url": "https://jogjohgoeg.github.io/nand-driver/",
+    "corsReadable": true,
+    "desc": "21 NAND 主站的 GitHub Pages 备份镜像：把 AI 做成门电路，放上链，谁都能核对。",
+    "extraLinks": [
+      {
+        "label": "GitHub 仓库",
+        "url": "https://github.com/JogJohgoeg/nand-driver"
+      }
+    ]
+  }
+}

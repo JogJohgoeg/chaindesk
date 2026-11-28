@@ -1,0 +1,40 @@
+{
+  "id": "tapemule",
+  "name": "TapeMule 预览",
+  "shortName": "TapeMule",
+  "summary": "电路容器上的电骡式分片群（静态预览）",
+  "icon": "骡",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "sites",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://jogjohgoeg.github.io/tapemule-preview/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups",
+  "network": {
+    "required": true,
+    "domains": [
+      "jogjohgoeg.github.io"
+    ],
+    "frameOrigins": [
+      "https://jogjohgoeg.github.io"
+    ]
+  },
+  "window": {
+    "width": 860,
+    "height": 580
+  },
+  "web": {
+    "mode": "iframe",
+    "url": "https://jogjohgoeg.github.io/tapemule-preview/",
+    "corsReadable": true,
+    "desc": "TapeMule：电路容器上的电骡式群。清单在 DeWEB，信令在 TapeSend，分片按 SHA-256 验收。",
+    "extraLinks": [
+      {
+        "label": "GitHub 仓库",
+        "url": "https://github.com/JogJohgoeg/tapemule-preview"
+      }
+    ]
+  }
+}

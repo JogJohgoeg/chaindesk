@@ -1,5 +1,4 @@
-// 桌面与窗口管理器：分组图标、可筛选桌面、可搜索站点目录菜单、可拖动/叠放/最小化/最大化/调大小/关闭窗口
-import { APP_GROUPS } from "./sites.js";
+// 桌面与窗口管理器：支持动态安装/卸载软件包、分组筛选、可搜索站点目录、窗口生命周期与轻提示
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -15,15 +14,20 @@ export class WindowManager {
     this.taskbarWinsEl = taskbarWinsEl;
     this.startBtnEl = startBtnEl;
     this.startMenuEl = startMenuEl;
+    this.groups = [];
     this.apps = new Map();
     this.wins = new Map();
     this.zTop = 20;
     this.focusedId = null;
     this.cascade = 0;
     this.activeGroup = "all";
-    this.menuQuery = "";
+    this._toastTimer = null;
 
     this._bindGlobal();
+  }
+
+  setGroups(groups) {
+    this.groups = Array.isArray(groups) ? groups : [];
   }
 
   _bindGlobal() {
@@ -50,21 +54,61 @@ export class WindowManager {
     });
   }
 
-  registerApp(app) {
+  showToast(msg) {
+    let el = document.getElementById("desk-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "desk-toast";
+      el.className = "desk-toast";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  registerApp(app, { silent = false } = {}) {
     const normalized = {
       group: "core",
-      modeTag: "内核",
+      modeTag: "内置应用",
       shortTitle: app.title,
       ...app,
     };
     this.apps.set(normalized.id, normalized);
+    if (!silent) this.renderLauncher();
   }
 
-  // 注册完全部应用后调用一次，渲染分组筛选栏、桌面分组图标与可搜索站点目录菜单
+  unregisterApp(appId) {
+    if (this.wins.has(appId)) {
+      this.close(appId);
+    }
+    this.apps.delete(appId);
+    // 若当前筛选分组已空，回到「全部」
+    if (this.activeGroup !== "all") {
+      const hasAny = [...this.apps.values()].some((a) => a.group === this.activeGroup);
+      if (!hasAny) this.activeGroup = "all";
+    }
+    this.renderLauncher();
+  }
+
   renderLauncher() {
     this._renderFilterBar();
     this._renderDesktopIcons();
     this._renderStartMenu();
+  }
+
+  _orderedGroups() {
+    const known = [...this.groups];
+    const seen = new Set(known.map((g) => g.id));
+    for (const app of this.apps.values()) {
+      if (!seen.has(app.group)) {
+        seen.add(app.group);
+        known.push({ id: app.group, label: app.group });
+      }
+    }
+    return known;
   }
 
   _renderFilterBar() {
@@ -77,7 +121,7 @@ export class WindowManager {
     }
 
     const tabs = [{ id: "all", label: `全部 (${this.apps.size})` }];
-    for (const g of APP_GROUPS) {
+    for (const g of this._orderedGroups()) {
       const n = counts.get(g.id) || 0;
       if (n > 0) tabs.push({ id: g.id, label: `${g.label} (${n})` });
     }
@@ -100,9 +144,10 @@ export class WindowManager {
 
   _renderDesktopIcons() {
     this.iconsEl.textContent = "";
+    const ordered = this._orderedGroups();
     const groupsToShow = this.activeGroup === "all"
-      ? APP_GROUPS
-      : APP_GROUPS.filter((g) => g.id === this.activeGroup);
+      ? ordered
+      : ordered.filter((g) => g.id === this.activeGroup);
 
     for (const g of groupsToShow) {
       const list = [...this.apps.values()].filter((a) => a.group === g.id);
@@ -141,13 +186,15 @@ export class WindowManager {
   }
 
   _renderStartMenu() {
+    const prevQ = this.startMenuEl.querySelector("#sm-search")?.value || "";
     this.startMenuEl.innerHTML = `
       <div class="sm-head">
-        <input id="sm-search" type="text" placeholder="搜应用或站点（如 物理学 / mcp / 短链）…" autocomplete="off" spellcheck="false">
+        <input id="sm-search" type="text" placeholder="搜已装应用或站点…" autocomplete="off" spellcheck="false">
       </div>
       <div id="sm-list" class="sm-list"></div>
     `;
     const inp = this.startMenuEl.querySelector("#sm-search");
+    inp.value = prevQ;
     const listEl = this.startMenuEl.querySelector("#sm-list");
 
     const draw = () => {
@@ -155,7 +202,7 @@ export class WindowManager {
       listEl.textContent = "";
       let matched = 0;
 
-      for (const g of APP_GROUPS) {
+      for (const g of this._orderedGroups()) {
         const items = [...this.apps.values()].filter((a) => {
           if (a.group !== g.id) return false;
           if (!q) return true;
@@ -194,7 +241,7 @@ export class WindowManager {
       }
 
       if (matched === 0) {
-        listEl.innerHTML = `<div class="sm-empty">没有匹配「${esc(inp.value)}」的应用或站点</div>`;
+        listEl.innerHTML = `<div class="sm-empty">已装软件里没有匹配「${esc(inp.value)}」（可去「软件管理」安装）</div>`;
       }
     };
 
@@ -205,7 +252,10 @@ export class WindowManager {
 
   openApp(appId, opts = {}) {
     const app = this.apps.get(appId);
-    if (!app) return null;
+    if (!app) {
+      if (opts && opts.missingHint) this.showToast(opts.missingHint);
+      return null;
+    }
 
     if (this.wins.has(appId)) {
       const w = this.wins.get(appId);

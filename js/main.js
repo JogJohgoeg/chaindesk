@@ -1,15 +1,8 @@
-// 链上桌面主入口：真实开机流程 + 全站点应用注册 + 桌面与任务栏初始化
+// 链上桌面主入口：开机自检 + 从 apps/catalog.json 动态挂载已装软件包（不写死站点列表）
 import { CHAINS, rpcState, subscribeRpc, probeNode } from "./rpc.js";
 import { loadModel } from "./chainllm.js";
 import { WindowManager } from "./wm.js";
-import { SITE_CATALOG } from "./sites.js";
-import { createBardApp } from "./apps/bard.js";
-import { createChainPcApp } from "./apps/chainpc.js";
-import { createPhysicsApp } from "./apps/physics.js";
-import { createTerminalApp } from "./apps/terminal.js";
-import { createMonitorApp } from "./apps/monitor.js";
-import { createAboutApp } from "./apps/about.js";
-import { createSiteApp } from "./apps/siteapp.js";
+import { PackageManager } from "./pkg.js";
 
 const bootScreen = document.getElementById("boot-screen");
 const bootLogEl = document.getElementById("boot-log");
@@ -49,7 +42,6 @@ function dismissBoot() {
 }
 bootSkipBtn.addEventListener("click", dismissBoot);
 
-// 初始化窗口管理器
 const wm = new WindowManager({
   iconsEl: document.getElementById("desktop-icons"),
   filterEl: document.getElementById("desktop-filter"),
@@ -59,30 +51,14 @@ const wm = new WindowManager({
   startMenuEl: document.getElementById("start-menu"),
 });
 
-// 注册核心应用 + 教科书 + 全部公开站点
-wm.registerApp(createBardApp());
-wm.registerApp(createChainPcApp());
-wm.registerApp(createPhysicsApp());
-wm.registerApp(createTerminalApp());
-wm.registerApp(createMonitorApp());
-wm.registerApp(createAboutApp());
-
-for (const site of SITE_CATALOG) {
-  wm.registerApp(createSiteApp(site));
-}
-
-wm.renderLauncher();
+const pm = new PackageManager();
 
 // 同步任务栏状态
 function renderTray(st) {
   const cname = CHAINS[st.chainKey]?.name || st.chainKey;
-  if (st.busyCount > 0) {
-    trayDot.className = "tray-dot busy";
-  } else if (st.connected) {
-    trayDot.className = "tray-dot ok";
-  } else {
-    trayDot.className = "tray-dot bad";
-  }
+  if (st.busyCount > 0) trayDot.className = "tray-dot busy";
+  else if (st.connected) trayDot.className = "tray-dot ok";
+  else trayDot.className = "tray-dot bad";
   trayChainText.textContent = st.block ? `${cname} #${st.block.toLocaleString("en-US")}` : `${cname}（未连）`;
   trayGasText.textContent = `${st.totalExecGas.toLocaleString("en-US")} gas`;
 }
@@ -90,13 +66,11 @@ subscribeRpc(renderTray);
 renderTray(rpcState);
 
 function updateClock() {
-  const d = new Date();
-  trayClock.textContent = d.toTimeString().slice(0, 5);
+  trayClock.textContent = new Date().toTimeString().slice(0, 5);
 }
 updateClock();
 setInterval(updateClock, 15_000);
 
-// 点击任务栏链状态可在 BSC / X Layer 间切换并重测
 trayChainBtn.addEventListener("click", async () => {
   const nextKey = rpcState.chainKey === "bsc" ? "xlayer" : "bsc";
   trayChainText.textContent = `切到 ${CHAINS[nextKey].name}…`;
@@ -107,25 +81,39 @@ trayChainBtn.addEventListener("click", async () => {
   }
 });
 
-// 点击任务栏 gas 数打开资源监视器
-trayGasBtn.addEventListener("click", () => wm.openApp("monitor"));
+trayGasBtn.addEventListener("click", () => {
+  if (!wm.openApp("monitor")) {
+    wm.showToast("「资源监视」未安装，可在软件管理里重新安装");
+  }
+});
 
-// 真实开机自检（对各站点保持客气：开机不并发扫描所有站，点开再按需探活）
+// 真实开机自检
 async function boot() {
-  addBootLine("链上桌面启动：纯静态零依赖 · 只读 eth_call + 全站点总入口（不连钱包、不花钱）");
-  addBootLine(`已登记 ${wm.apps.size} 个应用与公开站点（按需点开加载与探活，不自动发大请求）`, "dim");
-  addBootLine(`正在连接默认节点：${CHAINS.bsc.name}（${CHAINS.bsc.rpc}）…`, "dim");
+  addBootLine("链上桌面启动：纯静态零依赖 · 只读 eth_call · 软件包按需装卸（不连钱包、不花钱）");
 
-  const modelPromise = Promise.all([loadModel("bard"), loadModel("stories260k")])
-    .then(([b, s]) => {
-      addBootLine(`模型就绪：吟游诗人 ${(b.codeBytesLen / 1024).toFixed(1)} KiB（${b.loadMs} ms，sha256 ${b.codeSha.slice(0, 12)}…）`, "ok");
-      addBootLine(`模型就绪：stories260K ${(s.codeBytesLen / 1024).toFixed(1)} KiB（${s.loadMs} ms，sha256 ${s.codeSha.slice(0, 12)}…）`, "ok");
-      return true;
-    })
-    .catch((err) => {
-      addBootLine(`模型装载失败：${err?.message || err}`, "bad");
-      return false;
-    });
+  try {
+    await pm.init();
+    pm.attachWindowManager(wm);
+    addBootLine(`软件目录就绪：共 ${pm.listPackages().length} 个已审核软件包，当前已装 ${pm.listInstalled().length} 个（未装的脚本不加载、不探活）`, "ok");
+  } catch (err) {
+    addBootLine(`软件目录加载失败：${err?.message || err}`, "bad");
+  }
+
+  // 仅当吟游诗人已安装时预载模型字节码（卸载后不额外拉取大模型）
+  const modelPromise = pm.isInstalled("bard")
+    ? Promise.all([loadModel("bard"), loadModel("stories260k")])
+        .then(([b, s]) => {
+          addBootLine(`模型就绪：吟游诗人 ${(b.codeBytesLen / 1024).toFixed(1)} KiB（${b.loadMs} ms，sha256 ${b.codeSha.slice(0, 12)}…）`, "ok");
+          addBootLine(`模型就绪：stories260K ${(s.codeBytesLen / 1024).toFixed(1)} KiB（${s.loadMs} ms，sha256 ${s.codeSha.slice(0, 12)}…）`, "ok");
+          return true;
+        })
+        .catch((err) => {
+          addBootLine(`模型装载失败：${err?.message || err}`, "bad");
+          return false;
+        })
+    : Promise.resolve(true);
+
+  addBootLine(`正在连接默认节点：${CHAINS.bsc.name}（${CHAINS.bsc.rpc}）…`, "dim");
 
   let nodeOk = false;
   try {
@@ -155,9 +143,10 @@ async function boot() {
     ? `开机完成（${((performance.now() - bootT0) / 1000).toFixed(2)}s），正在进入桌面…`
     : "节点未连通，点击右上角进入桌面";
 
-  // 宽屏默认打开吟游诗人；手机窄屏直接展示分组站点入口便于单手点选
+  // 宽屏优先打开已装的吟游诗人（若已卸载则打开软件管理）；手机窄屏直接展示桌面图标
   if (window.innerWidth > 640) {
-    wm.openApp("bard");
+    if (pm.isInstalled("bard")) wm.openApp("bard");
+    else wm.openApp("appstore");
   }
 
   if (nodeOk) {

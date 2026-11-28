@@ -1,0 +1,23 @@
+{
+  "id": "monitor",
+  "name": "资源监视",
+  "shortName": "资源监视",
+  "summary": "按调用明细展示每次真链请求的 gas、块号、体积与耗时",
+  "icon": "表",
+  "version": "1.1.0",
+  "type": "builtin",
+  "entry": "./apps/monitor/app.js",
+  "group": "core",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "桌面内置（本地内存遥测）",
+  "network": {
+    "required": false,
+    "domains": [],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 760,
+    "height": 460
+  }
+}

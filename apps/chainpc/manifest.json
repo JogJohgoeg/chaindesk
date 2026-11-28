@@ -1,0 +1,26 @@
+{
+  "id": "chainpc",
+  "name": "链上计算机",
+  "shortName": "链上计算机",
+  "summary": "minc 第四版 C 子集编译成 EVM 真链只读跑",
+  "icon": "C",
+  "version": "1.1.0",
+  "type": "builtin",
+  "entry": "./apps/chainpc/app.js",
+  "group": "core",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "桌面内置（浏览器编译器 + 公开只读 RPC）",
+  "network": {
+    "required": true,
+    "domains": [
+      "bsc-dataseed.bnbchain.org",
+      "rpc.xlayer.tech"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 720,
+    "height": 580
+  }
+}

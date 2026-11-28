@@ -1,0 +1,57 @@
+{
+  "id": "nand",
+  "name": "21 NAND 主站",
+  "shortName": "21 NAND",
+  "summary": "21 个 NAND 门开车、在线演示与公开芯片图库",
+  "icon": "21",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "sites",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://nand.aihashrate.stream/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads",
+  "network": {
+    "required": true,
+    "domains": [
+      "nand.aihashrate.stream"
+    ],
+    "frameOrigins": [
+      "https://nand.aihashrate.stream"
+    ]
+  },
+  "window": {
+    "width": 900,
+    "height": 600
+  },
+  "web": {
+    "mode": "iframe",
+    "url": "https://nand.aihashrate.stream/",
+    "corsReadable": false,
+    "desc": "把 AI 做成门电路，放上链，谁都能核对。每个模块点开就能用，不用钱包；打开时自动和链上记录核对。",
+    "note": "同站包含首页 21 NAND 门开车、在线演示、公开芯片图库（/gallery/）、吟游诗人文档、模型机文档等。",
+    "subpages": [
+      {
+        "label": "首页（21门开车）",
+        "url": "https://nand.aihashrate.stream/"
+      },
+      {
+        "label": "在线演示",
+        "url": "https://nand.aihashrate.stream/app/"
+      },
+      {
+        "label": "芯片图库",
+        "url": "https://nand.aihashrate.stream/gallery/"
+      },
+      {
+        "label": "吟游诗人文档",
+        "url": "https://nand.aihashrate.stream/bard/"
+      },
+      {
+        "label": "模型机文档",
+        "url": "https://nand.aihashrate.stream/machine/"
+      }
+    ]
+  }
+}

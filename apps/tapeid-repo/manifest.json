@@ -1,0 +1,42 @@
+{
+  "id": "tapeid-repo",
+  "name": "TapeID 仓库",
+  "shortName": "TapeID码",
+  "summary": "电路发币工具与链上站点打包源码",
+  "icon": "源",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "repos",
+  "defaultInstalled": false,
+  "removable": true,
+  "source": "https://github.com/JogJohgoeg/tapeid",
+  "network": {
+    "required": true,
+    "domains": [
+      "github.com"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 620,
+    "height": 440
+  },
+  "web": {
+    "mode": "card",
+    "url": "https://github.com/JogJohgoeg/tapeid",
+    "corsReadable": false,
+    "desc": "TapeID 开源源码仓库（TapeOut Genesis Transistor Hackathon · X Layer）：包含电路持仓查询、发币模拟、领取页与链上站点打包脚本。",
+    "embedReason": "该仓库未开启 GitHub Pages，GitHub 页面禁止跨站嵌入。",
+    "extraLinks": [
+      {
+        "label": "X Layer 链上站",
+        "url": "https://1-2-245.aihashrate.stream/"
+      },
+      {
+        "label": "Base 版页面",
+        "url": "https://nand.aihashrate.stream/tapeid/"
+      }
+    ]
+  }
+}

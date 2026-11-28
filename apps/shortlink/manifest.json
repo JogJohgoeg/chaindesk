@@ -1,0 +1,30 @@
+{
+  "id": "shortlink",
+  "name": "链上短链接",
+  "shortName": "短链接",
+  "summary": "s.aihashrate.stream 只读查任意短链指向",
+  "icon": "s/",
+  "version": "1.0.0",
+  "type": "tool",
+  "entry": "./apps/shortlink/app.js",
+  "group": "tape",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://s.aihashrate.stream/",
+  "network": {
+    "required": true,
+    "domains": [
+      "s.aihashrate.stream",
+      "mcp.aihashrate.stream"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 660,
+    "height": 500
+  },
+  "tool": {
+    "desc": "把 TapeOut 链上名字一键变成短链接，还能自定义名字。桌内支持只读查询任意短链接指向，不跳转、不修改。",
+    "embedReason": "响应头 CSP 含 frame-ancestors 'none'，浏览器禁止嵌入；桌内经公开只读 MCP 提供短链解析功能。"
+  }
+}

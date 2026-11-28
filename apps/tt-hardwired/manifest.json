@@ -1,0 +1,39 @@
+{
+  "id": "tt-hardwired",
+  "name": "硅片 3D 版图",
+  "shortName": "硅片版图",
+  "summary": "tt-nand-hardwired · SKY130 硬连线电路",
+  "icon": "硅",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "repos",
+  "defaultInstalled": false,
+  "removable": true,
+  "source": "https://jogjohgoeg.github.io/tt-nand-hardwired/",
+  "network": {
+    "required": true,
+    "domains": [
+      "jogjohgoeg.github.io",
+      "github.com"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 620,
+    "height": 440
+  },
+  "web": {
+    "mode": "card",
+    "url": "https://jogjohgoeg.github.io/tt-nand-hardwired/",
+    "corsReadable": true,
+    "desc": "面向 Tiny Tapeout 的开源链上可验证硬连线 NAND 电路：把发布在 BNB Chain TapeOut 上的同款网表投片到 SKY130 硅片。",
+    "embedReason": "该 GitHub Pages 入口页会通过脚本立即跳转到第三方 gds-viewer.tinytapeout.com 查看 3D 版图；按桌面 CSP 最小放权原则不嵌入第三方域名。",
+    "extraLinks": [
+      {
+        "label": "打开 GitHub 仓库",
+        "url": "https://github.com/JogJohgoeg/tt-nand-hardwired"
+      }
+    ]
+  }
+}

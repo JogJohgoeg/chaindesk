@@ -1,0 +1,42 @@
+{
+  "id": "taps",
+  "name": "TAP 协议提案",
+  "shortName": "TAP提案",
+  "summary": "TapeOut & DeWEB 公开协议标准（TAP-01 / TAP-10）",
+  "icon": "TP",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "repos",
+  "defaultInstalled": false,
+  "removable": true,
+  "source": "https://github.com/JogJohgoeg/TAPs",
+  "network": {
+    "required": true,
+    "domains": [
+      "github.com"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 620,
+    "height": 440
+  },
+  "web": {
+    "mode": "card",
+    "url": "https://github.com/JogJohgoeg/TAPs",
+    "corsReadable": false,
+    "desc": "TapeOut Protocol Proposals：公开编号的协议与 DeWEB 标准提案仓库（含 TAP-01 流程规范与 TAP-10 DeWEB 访问层与消息层草案）。规范 CC0，示例代码 MIT。",
+    "embedReason": "该仓库未开启 GitHub Pages，GitHub 页面禁止跨站嵌入。",
+    "extraLinks": [
+      {
+        "label": "查看 TAP-01",
+        "url": "https://github.com/JogJohgoeg/TAPs/blob/main/TAPs/TAP-01.md"
+      },
+      {
+        "label": "查看 TAP-10",
+        "url": "https://github.com/JogJohgoeg/TAPs/blob/main/TAPs/TAP-10.md"
+      }
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "gate",
+  "name": "门电路大脑",
+  "shortName": "门电路大脑",
+  "summary": "BitCPM4-1B 显卡逐门推理聊天（点确认后再加载）",
+  "icon": "脑",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "sites",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://nand.aihashrate.stream/gate/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads",
+  "network": {
+    "required": true,
+    "domains": [
+      "nand.aihashrate.stream"
+    ],
+    "frameOrigins": [
+      "https://nand.aihashrate.stream"
+    ]
+  },
+  "window": {
+    "width": 880,
+    "height": 580
+  },
+  "web": {
+    "mode": "iframe-confirm",
+    "url": "https://nand.aihashrate.stream/gate/",
+    "corsReadable": false,
+    "desc": "一个被拆成几千亿个电子开关的小型 AI（BitCPM4-1B），在电脑显卡上逐个开关地算出回答，和整数参考实现一字不差；准备好之后断网也能用。",
+    "confirmHint": "该页面首次运行会下载约 580 MB 权重并占用 6–8 GB 浏览器内存（推荐新版 Chrome / Edge 桌面端）。为避免打开窗口时自动拉取大流量，请按需点下方按钮再加载。",
+    "extraLinks": [
+      {
+        "label": "门电路大脑文档",
+        "url": "https://nand.aihashrate.stream/gate-ai/"
+      }
+    ]
+  }
+}

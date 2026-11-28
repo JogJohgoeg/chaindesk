@@ -1,0 +1,44 @@
+{
+  "id": "edge-1-2-245",
+  "name": "TapeID 链上站",
+  "shortName": "TapeID站",
+  "summary": "1.2.245.tape · X Layer 电路发币与领取页",
+  "icon": "ID",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "tape",
+  "defaultInstalled": false,
+  "removable": true,
+  "source": "https://1-2-245.aihashrate.stream/",
+  "network": {
+    "required": true,
+    "domains": [
+      "1-2-245.aihashrate.stream",
+      "mcp.aihashrate.stream"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 640,
+    "height": 480
+  },
+  "web": {
+    "mode": "card",
+    "url": "https://1-2-245.aihashrate.stream/",
+    "corsReadable": false,
+    "tapeName": "1.2.245.tape",
+    "desc": "TapeID · X Layer（1.2.245.tape）：把在 X Layer 上流片的 TapeOut 电路一键在 IGNIX 发成币；页面文件存放在链上电路容器内。",
+    "embedReason": "边缘站响应头 CSP 含 frame-ancestors 'none'，浏览器禁止嵌入（且发币/领取页本身需独立标签连钱包，本桌面保持只读）。",
+    "extraLinks": [
+      {
+        "label": "一键领取页",
+        "url": "https://1-2-245.aihashrate.stream/claim.html"
+      },
+      {
+        "label": "TapeID 仓库",
+        "url": "https://github.com/JogJohgoeg/tapeid"
+      }
+    ]
+  }
+}

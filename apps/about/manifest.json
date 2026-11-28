@@ -1,0 +1,23 @@
+{
+  "id": "about",
+  "name": "关于",
+  "shortName": "关于",
+  "summary": "原理、模型许可、软件目录、限制与实测可复核范围",
+  "icon": "？",
+  "version": "1.1.0",
+  "type": "builtin",
+  "entry": "./apps/about/app.js",
+  "group": "core",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://github.com/JogJohgoeg/chaindesk",
+  "network": {
+    "required": false,
+    "domains": [],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 680,
+    "height": 560
+  }
+}

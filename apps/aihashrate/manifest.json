@@ -1,0 +1,43 @@
+{
+  "id": "aihashrate",
+  "name": "AI Hashrate",
+  "shortName": "AI算力站",
+  "summary": "本地 LLM 显卡适配与任务耗时/功耗/成本测算",
+  "icon": "AI",
+  "version": "1.0.0",
+  "type": "web",
+  "entry": "./js/site-runtime.js",
+  "group": "sites",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://aihashrate.stream/",
+  "sandbox": "allow-scripts allow-same-origin allow-forms allow-popups",
+  "network": {
+    "required": true,
+    "domains": [
+      "aihashrate.stream",
+      "www.aihashrate.stream"
+    ],
+    "frameOrigins": [
+      "https://aihashrate.stream",
+      "https://www.aihashrate.stream"
+    ]
+  },
+  "window": {
+    "width": 900,
+    "height": 600
+  },
+  "web": {
+    "mode": "iframe",
+    "url": "https://aihashrate.stream/",
+    "corsReadable": true,
+    "desc": "输入显卡型号或显存大小，查看适配的本地大语言模型（Q4/Q8 装机、预期速度、llama.cpp / vLLM 命令及任务耗时、功耗与成本）。",
+    "note": "www.aihashrate.stream 与本站点内容相同。",
+    "extraLinks": [
+      {
+        "label": "www 入口",
+        "url": "https://www.aihashrate.stream/"
+      }
+    ]
+  }
+}

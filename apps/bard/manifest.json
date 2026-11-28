@@ -1,0 +1,26 @@
+{
+  "id": "bard",
+  "name": "吟游诗人",
+  "shortName": "吟游诗人",
+  "summary": "真链只读逐字续写英文故事（TC16I001 / stories260K）",
+  "icon": "诗",
+  "version": "1.1.0",
+  "type": "builtin",
+  "entry": "./apps/bard/app.js",
+  "group": "core",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "桌面内置（本地模型字节码 + 公开只读 RPC）",
+  "network": {
+    "required": true,
+    "domains": [
+      "bsc-dataseed.bnbchain.org",
+      "rpc.xlayer.tech"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 680,
+    "height": 555
+  }
+}

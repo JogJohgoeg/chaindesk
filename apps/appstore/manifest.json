@@ -1,0 +1,23 @@
+{
+  "id": "appstore",
+  "name": "软件管理",
+  "shortName": "软件管理",
+  "summary": "安装与卸载目录里的应用与站点（记在本机浏览器）",
+  "icon": "装",
+  "version": "1.0.0",
+  "type": "builtin",
+  "entry": "./apps/appstore/app.js",
+  "group": "core",
+  "defaultInstalled": true,
+  "removable": false,
+  "source": "桌面内置（apps/catalog.json）",
+  "network": {
+    "required": false,
+    "domains": [],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 760,
+    "height": 560
+  }
+}
