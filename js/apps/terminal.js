@@ -32,8 +32,10 @@ function splitArgs(line) {
 export function createTerminalApp() {
   return {
     id: "terminal",
+    group: "core",
     title: "终端",
-    subtitle: "bard / runc / gas / chain / help",
+    shortTitle: "终端",
+    subtitle: "bard / runc / sites / open / gas",
     glyph: ">_",
     width: 660,
     height: 480,
@@ -50,6 +52,7 @@ export function createTerminalApp() {
             <button type="button" class="q-chip" data-cmd="runc p1 1000">runc p1 1000</button>
             <button type="button" class="q-chip" data-cmd="gas">gas</button>
             <button type="button" class="q-chip" data-cmd="chain">chain</button>
+            <button type="button" class="q-chip" data-cmd="sites">sites</button>
             <button type="button" class="q-chip" data-cmd="dmesg">dmesg</button>
           </div>
           <div id="term-out" class="term-out mono" aria-live="polite"></div>
@@ -111,9 +114,18 @@ export function createTerminalApp() {
             "  chain [bsc|xlayer]                                                          看当前链或切链重测",
             "  gas [probe]                                                                 看本次累计 gas，加 probe 重测节点上限",
             "  dmesg                                                                       看开机自检日志",
-            "  open <bard|chainpc|monitor|about>                                           打开对应桌面应用",
+            "  sites                                                                       列出桌面接入的全部站点与编号",
+            "  open <编号> [章节]                                                          打开应用或站点（如 open physics constants / open nand）",
             "  clear                                                                       清屏",
           ].join("\n"));
+          return;
+        }
+
+        if (cmd === "sites") {
+          printLine("桌面已注册应用与站点（用 open <编号> 打开）：", "ok");
+          for (const [id, app] of wm.apps) {
+            printLine(`  ${id.padEnd(14, " ")} [${app.modeTag || "内核"}] ${app.title} — ${app.subtitle || ""}`);
+          }
           return;
         }
 
@@ -127,11 +139,12 @@ export function createTerminalApp() {
         if (cmd === "open") {
           const target = args[1];
           if (!target) {
-            printLine("用法：open <bard|chainpc|monitor|about>", "warn");
+            printLine("用法：open <编号> [章节]（敲 sites 看全部编号，如 open physics constants）", "warn");
             return;
           }
-          const ok = wm.openApp(target);
-          printLine(ok ? `已打开：${target}` : `没有这个应用：${target}`, ok ? "ok" : "bad");
+          const opts = target === "physics" && args[2] ? { chapter: args[2] } : {};
+          const ok = wm.openApp(target, opts);
+          printLine(ok ? `已打开：${target}${opts.chapter ? " (" + opts.chapter + ")" : ""}` : `没有这个应用：${target}（敲 sites 看清单）`, ok ? "ok" : "bad");
           return;
         }
 

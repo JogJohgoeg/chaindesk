@@ -15,7 +15,7 @@
         <div class="boot-title">
           <span class="boot-dot" id="boot-dot"></span>
           <strong>链上桌面</strong>
-          <span class="boot-sub">只读 eth_call · 不连钱包 · 不签名 · 不花钱</span>
+          <span class="boot-sub">只读 eth_call · 全站点总入口 · 不连钱包 · 不签名 · 不花钱</span>
         </div>
         <button id="boot-skip" class="btn-ghost" type="button">直接进桌面</button>
       </div>
@@ -29,7 +29,10 @@
 
   <!-- 桌面本体 -->
   <div id="desktop" class="desktop" aria-label="链上桌面">
-    <div id="desktop-icons" class="desktop-icons" role="list"></div>
+    <div class="desktop-hub" aria-label="桌面应用与站点分组">
+      <div id="desktop-filter" class="desktop-filter" role="tablist" aria-label="站点分组筛选"></div>
+      <div id="desktop-icons" class="desktop-icons" role="list"></div>
+    </div>
     <div id="window-layer" class="window-layer"></div>
   </div>
 
@@ -37,7 +40,7 @@
   <footer id="taskbar" class="taskbar" aria-label="任务栏">
     <button id="start-btn" class="start-btn" type="button" aria-haspopup="true" aria-expanded="false">
       <span class="start-mark">▣</span>
-      <span>应用</span>
+      <span>站点目录</span>
     </button>
     <div id="taskbar-wins" class="taskbar-wins" role="tablist"></div>
     <div class="taskbar-tray">
@@ -52,8 +55,8 @@
     </div>
   </footer>
 
-  <!-- 应用启动菜单 -->
-  <div id="start-menu" class="start-menu hidden" role="menu"></div>
+  <!-- 应用与站点目录菜单 -->
+  <div id="start-menu" class="start-menu hidden" role="menu" aria-label="应用与站点目录"></div>
 
   <script type="module" src="./js/main.js"></script>
 </body>

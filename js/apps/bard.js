@@ -5,12 +5,14 @@ import { MODEL_META, generateOnChain } from "../chainllm.js";
 export function createBardApp() {
   return {
     id: "bard",
+    group: "core",
     title: "吟游诗人",
+    shortTitle: "吟游诗人",
     subtitle: "真链只读逐字续写故事",
     glyph: "诗",
     width: 680,
-    height: 540,
-    mount(container) {
+    height: 555,
+    mount(container, { wm }) {
       let abortCtrl = null;
       let timerId = null;
 
@@ -54,6 +56,14 @@ export function createBardApp() {
               <span>W8 防重复规则（仅吟游诗人）</span>
             </label>
             <span id="bard-model-desc">${MODEL_META.bard.desc}</span>
+          </div>
+
+          <div class="doc-jump-bar">
+            <span>教科书参考：</span>
+            <button type="button" class="q-chip" data-book="power">第 4 章 上限</button>
+            <button type="button" class="q-chip" data-book="ceiling">第 10 章 算力天花板</button>
+            <button type="button" class="q-chip" data-book="chain">第 11 章 链本身算力</button>
+            <button type="button" class="q-chip" data-book="constants">常数表</button>
           </div>
 
           <div id="bard-status" class="status-bar">
@@ -238,6 +248,9 @@ export function createBardApp() {
       });
       stopBtn.addEventListener("click", () => {
         if (abortCtrl) abortCtrl.abort();
+      });
+      container.querySelectorAll("[data-book]").forEach((btn) => {
+        btn.addEventListener("click", () => wm.openApp("physics", { chapter: btn.dataset.book }));
       });
 
       return () => {

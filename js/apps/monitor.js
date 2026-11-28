@@ -15,7 +15,9 @@ function shortHost(url) {
 export function createMonitorApp() {
   return {
     id: "monitor",
+    group: "core",
     title: "资源监视",
+    shortTitle: "资源监视",
     subtitle: "每次链上调用的 gas、块号、体积、耗时",
     glyph: "表",
     width: 760,

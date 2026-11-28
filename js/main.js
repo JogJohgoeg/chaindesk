@@ -1,12 +1,15 @@
-// 链上桌面主入口：真实开机流程 + 桌面与任务栏初始化
+// 链上桌面主入口：真实开机流程 + 全站点应用注册 + 桌面与任务栏初始化
 import { CHAINS, rpcState, subscribeRpc, probeNode } from "./rpc.js";
 import { loadModel } from "./chainllm.js";
 import { WindowManager } from "./wm.js";
+import { SITE_CATALOG } from "./sites.js";
 import { createBardApp } from "./apps/bard.js";
 import { createChainPcApp } from "./apps/chainpc.js";
+import { createPhysicsApp } from "./apps/physics.js";
 import { createTerminalApp } from "./apps/terminal.js";
 import { createMonitorApp } from "./apps/monitor.js";
 import { createAboutApp } from "./apps/about.js";
+import { createSiteApp } from "./apps/siteapp.js";
 
 const bootScreen = document.getElementById("boot-screen");
 const bootLogEl = document.getElementById("boot-log");
@@ -46,20 +49,29 @@ function dismissBoot() {
 }
 bootSkipBtn.addEventListener("click", dismissBoot);
 
-// 初始化窗口管理器并注册 5 个真应用
+// 初始化窗口管理器
 const wm = new WindowManager({
   iconsEl: document.getElementById("desktop-icons"),
+  filterEl: document.getElementById("desktop-filter"),
   layerEl: document.getElementById("window-layer"),
   taskbarWinsEl: document.getElementById("taskbar-wins"),
   startBtnEl: document.getElementById("start-btn"),
   startMenuEl: document.getElementById("start-menu"),
 });
 
+// 注册核心应用 + 教科书 + 全部公开站点
 wm.registerApp(createBardApp());
 wm.registerApp(createChainPcApp());
+wm.registerApp(createPhysicsApp());
 wm.registerApp(createTerminalApp());
 wm.registerApp(createMonitorApp());
 wm.registerApp(createAboutApp());
+
+for (const site of SITE_CATALOG) {
+  wm.registerApp(createSiteApp(site));
+}
+
+wm.renderLauncher();
 
 // 同步任务栏状态
 function renderTray(st) {
@@ -98,9 +110,10 @@ trayChainBtn.addEventListener("click", async () => {
 // 点击任务栏 gas 数打开资源监视器
 trayGasBtn.addEventListener("click", () => wm.openApp("monitor"));
 
-// 真实开机自检
+// 真实开机自检（对各站点保持客气：开机不并发扫描所有站，点开再按需探活）
 async function boot() {
-  addBootLine("链上桌面启动：纯静态零依赖 · 只读 eth_call + 状态覆盖（不连钱包、不花钱）");
+  addBootLine("链上桌面启动：纯静态零依赖 · 只读 eth_call + 全站点总入口（不连钱包、不花钱）");
+  addBootLine(`已登记 ${wm.apps.size} 个应用与公开站点（按需点开加载与探活，不自动发大请求）`, "dim");
   addBootLine(`正在连接默认节点：${CHAINS.bsc.name}（${CHAINS.bsc.rpc}）…`, "dim");
 
   const modelPromise = Promise.all([loadModel("bard"), loadModel("stories260k")])
@@ -142,8 +155,10 @@ async function boot() {
     ? `开机完成（${((performance.now() - bootT0) / 1000).toFixed(2)}s），正在进入桌面…`
     : "节点未连通，点击右上角进入桌面";
 
-  // 桌面默认打开吟游诗人
-  wm.openApp("bard");
+  // 宽屏默认打开吟游诗人；手机窄屏直接展示分组站点入口便于单手点选
+  if (window.innerWidth > 640) {
+    wm.openApp("bard");
+  }
 
   if (nodeOk) {
     setTimeout(dismissBoot, 650);

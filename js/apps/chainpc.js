@@ -5,12 +5,14 @@ import { C_EXAMPLES, compileOnly, runCOnChain } from "../chainpc.js";
 export function createChainPcApp() {
   return {
     id: "chainpc",
+    group: "core",
     title: "链上计算机",
+    shortTitle: "链上计算机",
     subtitle: "C 子集编译成 EVM 真链只读跑",
     glyph: "C",
     width: 720,
-    height: 560,
-    mount(container) {
+    height: 580,
+    mount(container, { wm }) {
       let abortCtrl = null;
       let timerId = null;
 
@@ -49,6 +51,14 @@ export function createChainPcApp() {
             <button id="cpc-check" class="btn-ghost" type="button">仅本机编译检查</button>
             <button id="cpc-stop" class="btn-danger hidden" type="button">停止</button>
             <span id="cpc-compile-tag" class="mono" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+
+          <div class="doc-jump-bar">
+            <span>教科书参考：</span>
+            <button type="button" class="q-chip" data-book="representation">第 2 章 表示与编译</button>
+            <button type="button" class="q-chip" data-book="memory">第 3 章 内存与大电路</button>
+            <button type="button" class="q-chip" data-book="energy">第 1 章 能量</button>
+            <button type="button" class="q-chip" data-book="constants">常数表</button>
           </div>
 
           <div id="cpc-status" class="status-bar">
@@ -180,6 +190,9 @@ export function createChainPcApp() {
       runBtn.addEventListener("click", startRun);
       stopBtn.addEventListener("click", () => {
         if (abortCtrl) abortCtrl.abort();
+      });
+      container.querySelectorAll("[data-book]").forEach((btn) => {
+        btn.addEventListener("click", () => wm.openApp("physics", { chapter: btn.dataset.book }));
       });
 
       return () => {
