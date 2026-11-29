@@ -66,7 +66,7 @@ export function mountApp(container, { wm, pm }) {
     return div;
   }
 
-  printLine("链上桌面终端（只读模式，不连钱包不花钱）。敲 help 看命令。", "dim");
+  printLine("21nand system 终端（只读模式，不连钱包不花钱）。敲 help 看命令。", "dim");
 
   async function runCommand(raw) {
     const line = raw.trim();

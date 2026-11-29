@@ -17,7 +17,7 @@ export function mountApp(container, { wm, pm }) {
       </div>
 
       <div class="store-security-note">
-        <strong>安全说明：</strong>只能安装目录（<code>apps/catalog.json</code>）内经审核的软件；不提供「从任意网址安装」（避免在本域名下运行不受控外部页面）。安装与卸载记录仅保存在你自己的浏览器（<code>localStorage</code>），不影响他人；卸载会关闭窗口、移除图标与命令并清掉该软件保存的数据。
+        <strong>安全说明：</strong>21nand system 只能安装目录（<code>apps/catalog.json</code>）内经审核的软件；不提供「从任意网址安装」（避免在本域名下运行不受控外部页面）。安装与卸载记录仅保存在你自己的浏览器（<code>localStorage</code>），不影响他人；卸载会关闭窗口、移除图标与命令并清掉该软件保存的数据。
       </div>
 
       <div id="pm-list" class="store-list"></div>

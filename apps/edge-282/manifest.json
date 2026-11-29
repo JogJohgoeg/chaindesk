@@ -2,7 +2,7 @@
   "id": "edge-282",
   "name": "21 NAND 链上版",
   "shortName": "282链上站",
-  "summary": "282.732.tape · TapeKit 官方链上入口（桌面首页 + /legacy.html）",
+  "summary": "282.732.tape · TapeKit 官方链上入口（21nand system 首页 + /legacy.html）",
   "icon": "282",
   "version": "1.1.0",
   "type": "web",
@@ -28,7 +28,7 @@
     "url": "https://282-732.tapekit.org/",
     "corsReadable": false,
     "tapeName": "282.732.tape",
-    "desc": "tape://282.732.tape/ 的 TapeKit 官方网关入口：由 Service Worker 从 BNB Chain 合约容器实时读出链上桌面首页、两个压缩模型与 /legacy.html 原首页，并逐字节核对 SHA-256。",
+    "desc": "tape://282.732.tape/ 的 TapeKit 官方网关入口：由 Service Worker 从 BNB Chain 合约容器实时读出 21nand system 首页、两个压缩模型与 /legacy.html 原首页，并逐字节核对 SHA-256。",
     "embedReason": "官方网关响应头 CSP 含 frame-ancestors 'self' 且依赖 Service Worker 接管来源，跨站 iframe 会被浏览器拦截，改用状态卡 + 链上文件核查。",
     "extraLinks": [
       {

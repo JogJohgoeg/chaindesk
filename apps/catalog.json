@@ -444,7 +444,7 @@
       "id": "edge-282",
       "name": "21 NAND 链上版",
       "shortName": "282链上站",
-      "summary": "282.732.tape · TapeKit 官方链上入口（桌面首页 + /legacy.html）",
+      "summary": "282.732.tape · TapeKit 官方链上入口（21nand system 首页 + /legacy.html）",
       "icon": "282",
       "version": "1.1.0",
       "type": "web",

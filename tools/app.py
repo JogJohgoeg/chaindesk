@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ChainDesk 软件包管理工具（纯 Python 标准库）：add / remove / list / sync。
+"""21nand system 软件包管理工具（纯 Python 标准库）：add / remove / list / sync。
 每次增删或同步会自动更新 apps/<id>/manifest.json、apps/catalog.json，并从目录重新生成 _headers 的 frame-src。
 """
 import argparse
@@ -208,7 +208,7 @@ def cmd_sync(_args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="ChainDesk 软件包目录与 _headers 同步工具")
+    p = argparse.ArgumentParser(description="21nand system 软件包目录与 _headers 同步工具")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("list", help="列出目录中全部软件包").set_defaults(fn=cmd_list)

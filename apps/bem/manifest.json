@@ -28,7 +28,7 @@
     "url": "https://21nand.bem.city/",
     "corsReadable": false,
     "tapeName": "282.732.tape",
-    "desc": "BEM.city 链上站点入口：通过 Service Worker 从 BSC 链上合约读取 21 NAND 站点内容并本地校验。",
+    "desc": "BEM.city 链上站点入口：通过 Service Worker 从 BSC 链上合约实时读出 21nand system 首页与 /legacy.html 原首页并本地校验。",
     "embedReason": "依赖 Service Worker 引导接管来源，在 Safari 等浏览器的跨站 iframe 中会被隔离限制，改用状态卡 + 链上文件核查。"
   }
 }

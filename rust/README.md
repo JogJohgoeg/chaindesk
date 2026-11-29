@@ -1,4 +1,4 @@
-# ChainDesk Rust Compiler (`minc` v4)
+# 21nand system Rust Compiler (`minc` v4)
 
 Zero-dependency, memory-safe Rust rewrite of the `minc` v4 C-subset-to-EVM compiler.
 

@@ -1,4 +1,4 @@
-# 加新站 / 撤旧站（十行速查）
+# 21nand system 加新站 / 撤旧站（十行速查）
 
 1. 看现有列表：`python3 tools/app.py list`
 2. 加一个新站：`python3 tools/app.py add my-site --name "新站名" --url "https://example.com/" --summary "一句话说明" --mode iframe`（不让嵌就用 `--mode card`）

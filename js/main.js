@@ -1,4 +1,4 @@
-// 链上桌面主入口：开机自检 + 从 apps/catalog.json 动态挂载已装软件包（不写死站点列表）
+// 21nand system 主入口：开机自检 + 从 apps/catalog.json 动态挂载已装软件包（不写死站点列表）
 import { CHAINS, rpcState, subscribeRpc, probeNode } from "./rpc.js";
 import { loadModel } from "./chainllm.js";
 import { WindowManager } from "./wm.js";
@@ -89,7 +89,7 @@ trayGasBtn.addEventListener("click", () => {
 
 // 真实开机自检
 async function boot() {
-  addBootLine("链上桌面启动：纯静态零依赖 · 只读 eth_call · 软件包按需装卸（不连钱包、不花钱）");
+  addBootLine("21nand system 启动：纯静态零依赖 · 只读 eth_call · 软件包按需装卸（不连钱包、不花钱）");
 
   try {
     await pm.init();
