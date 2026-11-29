@@ -237,6 +237,32 @@ html, body {
 .desk-glyph.desk-g-sites { color: #67c5ff; border-color: rgba(103, 197, 255, 0.35); }
 .desk-glyph.desk-g-tape  { color: #57c785; border-color: rgba(87, 199, 133, 0.35); }
 .desk-glyph.desk-g-repos { color: #c4a7ff; border-color: rgba(196, 167, 255, 0.35); }
+.desk-glyph.desk-g-thirdparty { color: #ffab66; border-color: rgba(255, 171, 102, 0.42); }
+.desk-group-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e9c47f;
+  background: rgba(229, 169, 59, 0.1);
+  border: 1px solid rgba(229, 169, 59, 0.28);
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin: -2px 0 8px;
+}
+.pkg-thirdparty-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e9c47f;
+  background: rgba(229, 169, 59, 0.1);
+  border: 1px solid rgba(229, 169, 59, 0.3);
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin-top: 6px;
+}
+.pill.warn {
+  color: #f0be6a;
+  border-color: rgba(229, 169, 59, 0.45);
+  background: rgba(229, 169, 59, 0.12);
+}
 .desk-label {
   font-size: 11.5px;
   line-height: 1.25;

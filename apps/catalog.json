@@ -16,6 +16,11 @@
     {
       "id": "repos",
       "label": "开源仓库"
+    },
+    {
+      "id": "thirdparty",
+      "label": "别人的软件",
+      "note": "以下不是本站作者的作品，是站长看过后收录的链接，内容由对方负责，一律在新标签打开。"
     }
   ],
   "packages": [
@@ -625,6 +630,34 @@
         "height": 440
       },
       "manifest": "apps/tapeid-repo/manifest.json",
+      "webMode": "card"
+    },
+    {
+      "id": "youtape",
+      "name": "YouTape",
+      "shortName": "YouTape",
+      "summary": "YouTape 是基于 DeWEB 和 TapeRelay 的开源去中心化影视系统。观众无需注册或连接钱包即可观看。",
+      "icon": "影",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "thirdparty",
+      "defaultInstalled": false,
+      "removable": true,
+      "thirdParty": true,
+      "source": "https://1-2-416.tapekit.org/#/",
+      "network": {
+        "required": true,
+        "domains": [
+          "1-2-416.tapekit.org",
+          "mcp.aihashrate.stream"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 660,
+        "height": 520
+      },
+      "manifest": "apps/youtape/manifest.json",
       "webMode": "card"
     }
   ]

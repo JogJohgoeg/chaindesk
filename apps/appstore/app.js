@@ -3,7 +3,7 @@ import { escHtml } from "../../js/net.js";
 import { typeLabel } from "../../js/pkg.js";
 
 export function mountApp(container, { wm, pm }) {
-  let tab = "all"; // all | installed | available
+  let tab = "all"; // all | installed | available | thirdparty
   let query = "";
 
   container.innerHTML = `
@@ -17,9 +17,10 @@ export function mountApp(container, { wm, pm }) {
       </div>
 
       <div class="store-security-note">
-        <strong>安全说明：</strong>21nand system 只能安装目录（<code>apps/catalog.json</code>）内经审核的软件；不提供「从任意网址安装」（避免在本域名下运行不受控外部页面）。安装与卸载记录仅保存在你自己的浏览器（<code>localStorage</code>），不影响他人；卸载会关闭窗口、移除图标与命令并清掉该软件保存的数据。
+        <strong>安全说明：</strong>21nand system 只能安装目录（<code>apps/catalog.json</code>）内经站长审核收录的软件，不开放从任意网址安装。「别人的软件」分组里的项目不是本站作者的作品，默认不预装，一律在新标签打开、不嵌入桌面窗口。装卸记录仅保存在你自己的浏览器（<code>localStorage</code>），卸载即清理数据。
       </div>
 
+      <div id="pm-group-note" class="about-warn hidden"></div>
       <div id="pm-list" class="store-list"></div>
     </div>
   `;
@@ -27,20 +28,26 @@ export function mountApp(container, { wm, pm }) {
   const $ = (s) => container.querySelector(s);
   const tabsEl = $("#pm-tabs");
   const searchEl = $("#pm-search");
+  const groupNoteEl = $("#pm-group-note");
   const listEl = $("#pm-list");
 
+  const groupMap = new Map(pm.groups.map((g) => [g.id, g]));
   const groupNames = new Map(pm.groups.map((g) => [g.id, g.label]));
 
   function render() {
     const all = pm.listPackages();
     const instCnt = pm.listInstalled().length;
     const availCnt = all.length - instCnt;
+    const thirdCnt = all.filter((p) => p.group === "thirdparty" || p.thirdParty).length;
 
     const tabs = [
-      { id: "all",       label: `全部 (${all.length})` },
-      { id: "installed", label: `已安装 (${instCnt})` },
-      { id: "available", label: `可安装 (${availCnt})` },
+      { id: "all",        label: `全部 (${all.length})` },
+      { id: "installed",  label: `已安装 (${instCnt})` },
+      { id: "available",  label: `可安装 (${availCnt})` },
     ];
+    if (thirdCnt > 0) {
+      tabs.push({ id: "thirdparty", label: `别人的软件 (${thirdCnt})` });
+    }
     tabsEl.textContent = "";
     for (const t of tabs) {
       const b = document.createElement("button");
@@ -53,11 +60,23 @@ export function mountApp(container, { wm, pm }) {
       tabsEl.appendChild(b);
     }
 
+    const thirdNote = groupMap.get("thirdparty")?.note ||
+      "以下不是本站作者的作品，是站长看过后收录的链接，内容由对方负责，一律在新标签打开。";
+    if (tab === "thirdparty") {
+      groupNoteEl.classList.remove("hidden");
+      groupNoteEl.innerHTML = `<strong>「别人的软件」分组说明：</strong>${escHtml(thirdNote)} 21nand system 自己从不连钱包，点开以后是对方的网站。`;
+    } else {
+      groupNoteEl.classList.add("hidden");
+      groupNoteEl.textContent = "";
+    }
+
     const q = query.trim().toLowerCase();
     const filtered = all.filter((p) => {
       const isInst = pm.isInstalled(p.id);
+      const isThird = Boolean(p.group === "thirdparty" || p.thirdParty);
       if (tab === "installed" && !isInst) return false;
       if (tab === "available" && isInst) return false;
+      if (tab === "thirdparty" && !isThird) return false;
       if (!q) return true;
       const domains = (p.network?.domains || []).join(" ");
       const hay = `${p.id} ${p.name} ${p.shortName || ""} ${p.summary || ""} ${p.source || ""} ${domains}`.toLowerCase();
@@ -82,6 +101,7 @@ export function mountApp(container, { wm, pm }) {
         ? `<a href="${escHtml(p.source)}" target="_blank" rel="noopener noreferrer" class="mono">${escHtml(p.source.replace(/^https:\/\//, ""))} ↗</a>`
         : `<span class="mono">${escHtml(p.source || "桌面内置")}</span>`;
 
+      const isThird = Boolean(p.group === "thirdparty" || p.thirdParty);
       const card = document.createElement("article");
       card.className = "pkg-card" + (isInst ? " installed" : "");
       card.dataset.pkgId = p.id;
@@ -93,7 +113,8 @@ export function mountApp(container, { wm, pm }) {
               <strong>${escHtml(p.name)}</strong>
               <span class="mono pkg-ver">v${escHtml(p.version || "1.0.0")}</span>
               <span class="pill">${escHtml(typeLabel(p.type))}</span>
-              <span class="pill">${escHtml(groupNames.get(p.group) || p.group)}</span>
+              <span class="pill${isThird ? " warn" : ""}">${escHtml(groupNames.get(p.group) || p.group)}</span>
+              ${isThird ? `<span class="pill warn">非本站作品</span>` : ""}
               ${p.defaultInstalled ? `<span class="pill ok">默认</span>` : `<span class="pill">可选</span>`}
             </div>
             <div class="pkg-card-summary">${escHtml(p.summary || "")}</div>
@@ -108,6 +129,7 @@ export function mountApp(container, { wm, pm }) {
             }
           </div>
         </div>
+        ${isThird ? `<div class="pkg-thirdparty-note">这不是本站作者的作品，是站长看过后收录的链接，内容由对方负责；21nand system 自己从不连钱包，点开以后是对方的网站（一律新标签打开）。</div>` : ""}
         <div class="pkg-card-meta">
           <span><strong>编号：</strong><code class="mono">${escHtml(p.id)}</code></span>
           <span><strong>来源：</strong>${srcHtml}</span>

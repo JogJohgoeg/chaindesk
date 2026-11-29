@@ -162,6 +162,13 @@ export class WindowManager {
       head.textContent = g.label;
       sec.appendChild(head);
 
+      if (g.note) {
+        const note = document.createElement("div");
+        note.className = "desk-group-note";
+        note.textContent = g.note;
+        sec.appendChild(note);
+      }
+
       const grid = document.createElement("div");
       grid.className = "desk-group-grid";
 
@@ -213,7 +220,7 @@ export class WindowManager {
 
         const gTitle = document.createElement("div");
         gTitle.className = "sm-group-title";
-        gTitle.textContent = g.label;
+        gTitle.textContent = g.id === "thirdparty" ? `${g.label}（站长收录的外站链接）` : g.label;
         listEl.appendChild(gTitle);
 
         for (const app of items) {
