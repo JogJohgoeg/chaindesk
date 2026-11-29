@@ -1,0 +1,39 @@
+{
+  "id": "tapebrowser",
+  "name": "链上浏览器",
+  "shortName": "链上浏览器",
+  "summary": "直接从链上公开节点读、不经网关、纯只读、不连钱包的 .tape 链上站浏览器",
+  "icon": "链",
+  "version": "1.0.0",
+  "type": "builtin",
+  "entry": "./apps/tapebrowser/app.js",
+  "group": "tape",
+  "owner": "21nand",
+  "author": "21nand",
+  "defaultInstalled": true,
+  "removable": true,
+  "source": "https://github.com/JogJohgoeg/chaindesk",
+  "network": {
+    "required": true,
+    "domains": [
+      "bsc-dataseed.bnbchain.org",
+      "bsc-rpc.publicnode.com",
+      "bsc-mainnet.public.blastapi.io",
+      "bsc.drpc.org",
+      "rpc.xlayer.tech",
+      "xlayer-mainnet.rpc.sentio.xyz",
+      "xlayer.drpc.org",
+      "196.rpc.thirdweb.com",
+      "base-rpc.publicnode.com",
+      "mainnet.base.org",
+      "base.drpc.org",
+      "1rpc.io"
+    ],
+    "frameOrigins": []
+  },
+  "window": {
+    "width": 980,
+    "height": 640
+  },
+  "desc": "直接从链上公开节点读、不经网关、纯只读、不连钱包。支持 BNB Chain / X Layer / Base 双独立节点核对与 SHA-256 校验，页面在 sandbox=\"allow-scripts\" 隔离框内运行，卸载时自动清掉其代存的各站本地记录。"
+}

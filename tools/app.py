@@ -50,31 +50,78 @@ def catalog_entry_from_manifest(m):
     return entry
 
 
+BASE_CONNECT_ORIGINS = [
+    "https://bsc-dataseed.bnbchain.org",
+    "https://bsc-dataseed1.bnbchain.org",
+    "https://bsc-dataseed2.bnbchain.org",
+    "https://bsc-rpc.publicnode.com",
+    "https://rpc.xlayer.tech",
+    "https://mcp.aihashrate.stream",
+]
+
+
 def regenerate_headers(catalog):
     origins = []
     seen = set()
+    connect_origins = []
+    seen_conn = set()
+
+    def add_connect(orig):
+        orig = orig.strip().rstrip("/")
+        if orig.startswith("https://") and orig not in seen_conn:
+            seen_conn.add(orig)
+            connect_origins.append(orig)
+
+    for orig in BASE_CONNECT_ORIGINS:
+        add_connect(orig)
+
+    has_local_sandbox = os.path.isfile(os.path.join(APPS_DIR, "tapebrowser", "sandbox.html"))
+
     for pkg in catalog.get("packages", []):
+        net = pkg.get("network") or {}
+        for dom in net.get("domains") or []:
+            dom = dom.strip()
+            if not dom:
+                continue
+            if dom.startswith("https://"):
+                u = urllib.parse.urlparse(dom)
+                if u.scheme == "https" and u.netloc:
+                    add_connect(f"https://{u.netloc}")
+            elif re.fullmatch(r"[a-zA-Z0-9.-]+(?::\d+)?", dom):
+                add_connect(f"https://{dom}")
+
         if pkg.get("owner") == "community":
             continue
-        net = pkg.get("network") or {}
         for orig in net.get("frameOrigins") or []:
             orig = orig.strip().rstrip("/")
             if orig.startswith("https://") and orig not in seen:
                 seen.add(orig)
                 origins.append(orig)
 
-    frame_src = f"frame-src {' '.join(origins)}; " if origins else "frame-src 'none'; "
+    frame_tokens = (["'self'"] if has_local_sandbox else []) + origins
+    frame_src = f"frame-src {' '.join(frame_tokens)}; " if frame_tokens else "frame-src 'none'; "
+    connect_src = f"connect-src 'self' {' '.join(connect_origins)}; "
     csp = (
         "default-src 'none'; "
         "script-src 'self' 'wasm-unsafe-eval'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
-        "connect-src 'self' https:; "
+        f"{connect_src}"
         f"{frame_src}"
         "frame-ancestors 'none'; "
         "base-uri 'none'; "
         "form-action 'self'"
     )
+    sandbox_block = ""
+    if has_local_sandbox:
+        sandbox_block = (
+            "\n"
+            "/apps/tapebrowser/sandbox.html\n"
+            "  ! X-Frame-Options\n"
+            "  ! Content-Security-Policy\n"
+            "  X-Frame-Options: SAMEORIGIN\n"
+            "  Content-Security-Policy: frame-ancestors 'self'\n"
+        )
     content = (
         "/*\n"
         "  X-Content-Type-Options: nosniff\n"
@@ -82,6 +129,7 @@ def regenerate_headers(catalog):
         "  X-Frame-Options: DENY\n"
         "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
         f"  Content-Security-Policy: {csp}\n"
+        f"{sandbox_block}"
         "\n"
         "/models/*\n"
         "  Cache-Control: public, max-age=86400\n"

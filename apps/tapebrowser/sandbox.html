@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>21nand 链上站隔离沙箱</title>
+</head>
+<body>
+<script>
+(() => {
+  "use strict";
+  // 严格运行在 sandbox="allow-scripts"（无 allow-same-origin，origin 必须为不透明 "null"）
+  if (window.origin !== "null") {
+    document.body.textContent = "已拒绝：当前不在不透明隔离沙箱内（origin !== null）";
+    return;
+  }
+
+  const VIRTUAL_BASE = "https://tape-site.invalid/";
+  const VIRTUAL_ORIGIN = new URL(VIRTUAL_BASE).origin;
+  const TD = new TextDecoder("utf-8");
+
+  function sendParent(msg) {
+    try { window.parent.postMessage(msg, "*"); } catch {}
+  }
+
+  function runNegativeControls() {
+    const checks = {};
+    try {
+      const v = window.localStorage.getItem("chaindesk_neg_secret");
+      checks.ownLocalStorage = { blocked: false, leaked: v };
+    } catch (e) {
+      checks.ownLocalStorage = { blocked: true, error: `${e.name}: ${e.message}` };
+    }
+    try {
+      const v = window.parent.localStorage.getItem("chaindesk_neg_secret");
+      checks.parentLocalStorage = { blocked: false, leaked: v };
+    } catch (e) {
+      checks.parentLocalStorage = { blocked: true, error: `${e.name}: ${e.message}` };
+    }
+    try {
+      const t = window.parent.document.title;
+      checks.parentDomRead = { blocked: false, leaked: t };
+    } catch (e) {
+      checks.parentDomRead = { blocked: true, error: `${e.name}: ${e.message}` };
+    }
+    try {
+      window.top.location.href = "https://example.com/";
+      checks.topNavigation = { blocked: false, note: "assignment did not throw synchronously" };
+    } catch (e) {
+      checks.topNavigation = { blocked: true, error: `${e.name}: ${e.message}` };
+    }
+    checks.guestOrigin = window.origin;
+    checks.hasEthereum = typeof window.ethereum !== "undefined";
+    sendParent({ type: "neg-control-result", checks });
+  }
+
+  function dirOf(p) {
+    const idx = p.lastIndexOf("/");
+    return idx >= 0 ? p.slice(0, idx + 1) : "";
+  }
+  function resolveVirtualPath(ref, fromDir) {
+    const s = String(ref || "").trim();
+    if (!s || /^(https?:|blob:|data:|#|mailto:|tel:|javascript:)/i.test(s)) return null;
+    try {
+      const u = new URL(s, VIRTUAL_BASE + fromDir);
+      if (u.origin !== VIRTUAL_ORIGIN) return null;
+      let p = decodeURIComponent(u.pathname).replace(/^\/+/, "");
+      if (!p || p.endsWith("/")) p += "index.html";
+      return p;
+    } catch {
+      return null;
+    }
+  }
+  function isJs(path, type) {
+    return /\.(m?js)$/i.test(path) || /javascript|ecmascript/i.test(type || "");
+  }
+  function isCss(path, type) {
+    return /\.css$/i.test(path) || /text\/css/i.test(type || "");
+  }
+
+  function buildGuestCsp(allowedFrameOrigins) {
+    const cleanFrames = (Array.isArray(allowedFrameOrigins) ? allowedFrameOrigins : [])
+      .filter((o) => typeof o === "string" && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(o))
+      .slice(0, 16);
+    const frameSrc = cleanFrames.length > 0 ? `frame-src blob: ${cleanFrames.join(" ")}` : "frame-src blob:";
+    return [
+      "default-src 'none'",
+      "script-src 'unsafe-inline' 'unsafe-eval' blob:",
+      "style-src 'unsafe-inline' blob:",
+      "img-src blob: data: https:",
+      "font-src blob: data: https:",
+      "media-src blob: data: https:",
+      "connect-src blob: data: https: wss:",
+      "worker-src blob:",
+      frameSrc,
+      "form-action 'none'",
+      "base-uri 'none'",
+    ].join("; ");
+  }
+
+  function renderSite({ entry, entryDir, files, knownPaths, initialHash, initialStorage, allowedFrameOrigins, sandboxDepth }) {
+    const fileMap = new Map(files.map((f) => [f.path, f]));
+    const knownSet = new Set(knownPaths || files.map((f) => f.path));
+    const blobMap = new Map();
+    const putBlob = (p, content, mime) => {
+      const u = URL.createObjectURL(new Blob([content], { type: mime }));
+      blobMap.set(p, u);
+      return u;
+    };
+
+    for (const f of files) {
+      if (!isJs(f.path, f.contentType) && !isCss(f.path, f.contentType)) {
+        putBlob(f.path, f.bytes, f.contentType);
+      }
+    }
+
+    const IMPORT_RE = /(\bimport\s*\(\s*|\bfrom\s*|\bimport\s+)(["'])([^"'\n]+)\2/g;
+    const rewriteJs = (src, fromDir) =>
+      src.replace(IMPORT_RE, (m, pre, q, spec) => {
+        if (!/^(\.{1,2}\/|\/)/.test(spec)) return m;
+        const p = resolveVirtualPath(spec, fromDir);
+        return p && fileMap.has(p) ? `${pre}${q}${VIRTUAL_BASE}${p}${q}` : m;
+      });
+    for (const f of files) {
+      if (isJs(f.path, f.contentType)) {
+        putBlob(f.path, rewriteJs(TD.decode(f.bytes), dirOf(f.path)), "text/javascript; charset=utf-8");
+      }
+    }
+
+    const cssSeen = new Set();
+    const buildCss = (p) => {
+      if (blobMap.has(p)) return blobMap.get(p);
+      const f = fileMap.get(p);
+      if (!f || !isCss(f.path, f.contentType) || cssSeen.has(p)) return null;
+      cssSeen.add(p);
+      const fromDir = dirOf(f.path);
+      const txt = TD.decode(f.bytes)
+        .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, (m, q, ref) => {
+          const rp = resolveVirtualPath(ref, fromDir);
+          const u = rp && (blobMap.get(rp) || buildCss(rp));
+          return u ? `url("${u}")` : m;
+        })
+        .replace(/@import\s+(["'])([^"']+)\1/g, (m, q, ref) => {
+          const rp = resolveVirtualPath(ref, fromDir);
+          const u = rp && buildCss(rp);
+          return u ? `@import "${u}"` : m;
+        });
+      return putBlob(p, txt, "text/css; charset=utf-8");
+    };
+    for (const f of files) {
+      if (isCss(f.path, f.contentType)) buildCss(f.path);
+    }
+
+    const entryFile = fileMap.get(entry);
+    if (!entryFile) throw new Error(`找不到入口文件：${entry}`);
+
+    const doc = new DOMParser().parseFromString(TD.decode(entryFile.bytes), "text/html");
+    const curDir = typeof entryDir === "string" ? entryDir : dirOf(entry);
+
+    const rewriteAttr = (el, attr) => {
+      const val = el.getAttribute(attr);
+      if (!val) return;
+      const p = resolveVirtualPath(val, curDir);
+      if (!p) return;
+      if (blobMap.has(p)) {
+        el.setAttribute(attr, blobMap.get(p));
+      } else if (knownSet.has(p)) {
+        el.setAttribute(`data-tape-${attr}`, p);
+        el.removeAttribute(attr);
+      }
+    };
+    doc.querySelectorAll("[src]").forEach((el) => rewriteAttr(el, "src"));
+    doc.querySelectorAll("link[href]").forEach((el) => rewriteAttr(el, "href"));
+    doc.querySelectorAll("[poster]").forEach((el) => rewriteAttr(el, "poster"));
+    doc.querySelectorAll("script[type=module]:not([src])").forEach((el) => {
+      el.textContent = rewriteJs(el.textContent || "", curDir);
+    });
+    doc.querySelectorAll("base").forEach((el) => el.remove());
+
+    const imports = {};
+    for (const f of files) {
+      if (isJs(f.path, f.contentType)) imports[VIRTUAL_BASE + f.path] = blobMap.get(f.path);
+    }
+
+    const cfgJson = JSON.stringify({
+      virtualBase: VIRTUAL_BASE,
+      entryDir: curDir,
+      initialHash: initialHash || "",
+      blobs: Object.fromEntries(blobMap),
+      knownPaths: [...knownSet],
+      initialStorage: initialStorage || { local: {}, session: {} },
+      sandboxDepth: (Number(sandboxDepth) || 0) + 1,
+    }).replace(/</g, "\\u003c");
+    const impJson = JSON.stringify({ imports }).replace(/</g, "\\u003c");
+    const guestCsp = buildGuestCsp(allowedFrameOrigins);
+
+    function guestRuntimeShim(cfg) {
+      // 标记嵌套深度，防止 21nand 内再开链上浏览器形成无限套娃
+      try { globalThis.__TAPE_SANDBOX_DEPTH__ = Number(cfg.sandboxDepth) || 1; } catch {}
+
+      const virtualBase = cfg.virtualBase;
+      const virtualOrigin = new URL(virtualBase).origin;
+      const entryDir = cfg.entryDir || "";
+      const blobs = Object.assign(Object.create(null), cfg.blobs || {});
+      const createdBlobs = new Set(Object.values(blobs));
+      const known = new Set(cfg.knownPaths || []);
+      const hostPrefix = window.location.href.replace(/[^/]*$/, "");
+      const hostOriginPrefix = (() => {
+        try { return new URL(window.location.href).origin + "/"; } catch { return ""; }
+      })();
+
+      const post = (msg) => {
+        try { window.parent.postMessage(msg, "*"); } catch {}
+      };
+
+      const revokeAllBlobs = () => {
+        let count = 0;
+        for (const u of createdBlobs) {
+          try { URL.revokeObjectURL(u); count++; } catch {}
+        }
+        createdBlobs.clear();
+        for (const k of Object.keys(blobs)) delete blobs[k];
+        return count;
+      };
+      window.addEventListener("pagehide", revokeAllBlobs);
+      window.addEventListener("unload", revokeAllBlobs);
+
+      if (cfg.initialHash && typeof cfg.initialHash === "string" && cfg.initialHash.startsWith("#")) {
+        try { window.location.hash = cfg.initialHash; } catch {}
+      }
+
+      // 按站隔离存储垫片（外层强绑定 siteKey，框内永不可跨站或读外层）
+      function makeStorageShim(area, initialObj) {
+        const map = new Map();
+        if (initialObj && typeof initialObj === "object") {
+          for (const [k, v] of Object.entries(initialObj)) {
+            if (typeof k === "string" && typeof v === "string") map.set(k, v);
+          }
+        }
+        const api = {
+          get length() { return map.size; },
+          key(i) {
+            const idx = Number(i);
+            if (!Number.isFinite(idx) || idx < 0) return null;
+            let n = 0;
+            for (const k of map.keys()) { if (n++ === idx) return k; }
+            return null;
+          },
+          getItem(k) {
+            const key = String(k);
+            return map.has(key) ? map.get(key) : null;
+          },
+          setItem(k, v) {
+            const key = String(k);
+            const val = String(v);
+            if (key.length > 256) throw new DOMException("Key too long", "QuotaExceededError");
+            if (val.length > 65536) throw new DOMException("Value exceeds 64KB limit", "QuotaExceededError");
+            if (!map.has(key) && map.size >= 200) throw new DOMException("Storage key limit reached", "QuotaExceededError");
+            map.set(key, val);
+            post({ type: "storage-op", area, op: "set", key, value: val });
+          },
+          removeItem(k) {
+            const key = String(k);
+            map.delete(key);
+            post({ type: "storage-op", area, op: "remove", key });
+          },
+          clear() {
+            map.clear();
+            post({ type: "storage-op", area, op: "clear" });
+          },
+        };
+        return new Proxy(api, {
+          get(target, prop) {
+            if (prop in target) {
+              const v = Reflect.get(target, prop, target);
+              return typeof v === "function" ? v.bind(target) : v;
+            }
+            if (typeof prop === "string" && map.has(prop)) return map.get(prop);
+            return undefined;
+          },
+          set(target, prop, value) {
+            if (typeof prop === "string" && !(prop in target)) {
+              target.setItem(prop, value);
+              return true;
+            }
+            return false;
+          },
+          deleteProperty(target, prop) {
+            if (typeof prop === "string" && !(prop in target)) {
+              target.removeItem(prop);
+              return true;
+            }
+            return false;
+          },
+          has(target, prop) { return prop in target || (typeof prop === "string" && map.has(prop)); },
+          ownKeys() { return [...map.keys()]; },
+          getOwnPropertyDescriptor(target, prop) {
+            if (typeof prop === "string" && map.has(prop)) {
+              return { enumerable: true, configurable: true, value: map.get(prop), writable: true };
+            }
+            return undefined;
+          },
+        });
+      }
+
+      try {
+        Object.defineProperty(window, "localStorage", {
+          value: makeStorageShim("local", cfg.initialStorage?.local),
+          configurable: true, enumerable: true,
+        });
+      } catch {}
+      try {
+        Object.defineProperty(window, "sessionStorage", {
+          value: makeStorageShim("session", cfg.initialStorage?.session),
+          configurable: true, enumerable: true,
+        });
+      } catch {}
+
+      const origPushState = history.pushState.bind(history);
+      const origReplaceState = history.replaceState.bind(history);
+      const safeStateNav = (fn, state, title, url) => {
+        if (url === undefined || url === null || url === "") {
+          try { return fn(state, title); } catch { return; }
+        }
+        const s = String(url);
+        if (s.startsWith("#")) { try { window.location.hash = s; } catch {} return; }
+        try {
+          const u = new URL(s, virtualBase + entryDir);
+          if (u.origin === virtualOrigin && u.hash) { try { window.location.hash = u.hash; } catch {} }
+        } catch {}
+      };
+      try {
+        history.pushState = (s, t, u) => safeStateNav(origPushState, s, t, u);
+        history.replaceState = (s, t, u) => safeStateNav(origReplaceState, s, t, u);
+      } catch {}
+
+      let nextReqId = 1;
+      const pendingByPath = new Map();
+      const pendingById = new Map();
+
+      function resolveToVirtual(raw) {
+        if (raw === undefined || raw === null) return { isVirtual: false, path: null };
+        let s = String(raw).trim();
+        if (!s || /^(blob:|data:|mailto:|tel:|javascript:|#)/i.test(s)) return { isVirtual: false, path: null };
+        if (hostPrefix && s.startsWith(hostPrefix)) s = s.slice(hostPrefix.length);
+        else if (hostOriginPrefix && s.startsWith(hostOriginPrefix)) s = "/" + s.slice(hostOriginPrefix.length);
+
+        if (/^https?:\/\//i.test(s)) {
+          try {
+            const u = new URL(s);
+            if (u.origin !== virtualOrigin) return { isVirtual: false, path: null };
+            let p = decodeURIComponent(u.pathname).replace(/^\/+/, "");
+            if (!p || p.endsWith("/")) p += "index.html";
+            return { isVirtual: true, path: p };
+          } catch {
+            return { isVirtual: false, path: null };
+          }
+        }
+        try {
+          const u = new URL(s, virtualBase + entryDir);
+          if (u.origin !== virtualOrigin) return { isVirtual: false, path: null };
+          let p = decodeURIComponent(u.pathname).replace(/^\/+/, "");
+          if (!p || p.endsWith("/")) p += "index.html";
+          return { isVirtual: true, path: p };
+        } catch {
+          return { isVirtual: false, path: null };
+        }
+      }
+
+      function requestOnDemandBlob(path) {
+        if (blobs[path]) return Promise.resolve(blobs[path]);
+        if (!known.has(path)) return Promise.resolve(null);
+        if (pendingByPath.has(path)) return pendingByPath.get(path);
+
+        const reqId = `nf_${nextReqId++}`;
+        const prom = new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            pendingById.delete(reqId);
+            pendingByPath.delete(path);
+            reject(new Error(`按需读取超时：${path}`));
+          }, 25000);
+          pendingById.set(reqId, { resolve, reject, timer, path });
+          post({ type: "need-file", reqId, path });
+        });
+        pendingByPath.set(path, prom);
+        return prom;
+      }
+
+      window.addEventListener("message", (ev) => {
+        if (ev.source !== window.parent || !ev.data) return;
+        const d = ev.data;
+        if (d.type === "dispose") {
+          const revoked = revokeAllBlobs();
+          post({ type: "disposed", revoked });
+          return;
+        }
+        if (d.type === "file-ready" && pendingById.has(d.reqId)) {
+          const entry = pendingById.get(d.reqId);
+          clearTimeout(entry.timer);
+          pendingById.delete(d.reqId);
+          pendingByPath.delete(entry.path);
+          try {
+            const url = URL.createObjectURL(new Blob([d.bytes], { type: d.contentType || "application/octet-stream" }));
+            blobs[entry.path] = url;
+            createdBlobs.add(url);
+            entry.resolve(url);
+          } catch (e) {
+            entry.reject(e);
+          }
+        } else if (d.type === "file-error" && pendingById.has(d.reqId)) {
+          const entry = pendingById.get(d.reqId);
+          clearTimeout(entry.timer);
+          pendingById.delete(d.reqId);
+          pendingByPath.delete(entry.path);
+          entry.reject(new Error(d.message || `读取失败：${entry.path}`));
+        } else if (d.type === "set-hash" && typeof d.hash === "string") {
+          try { if (window.location.hash !== d.hash) window.location.hash = d.hash; } catch {}
+        } else if (d.type === "run-channel-neg-control") {
+          const report = {};
+          report.readOuterSecretViaShim = window.localStorage.getItem("chaindesk_neg_secret");
+          report.readOtherSiteKeyViaShim = window.localStorage.getItem("neg_site_a_secret");
+          report.shimKeysVisible = Object.keys(window.localStorage);
+          post({ type: "storage-read", key: "chaindesk_neg_secret" });
+          post({ type: "storage-op", area: "local", op: "set", site: "bsc:282.732.tape", key: "pwned_cross_site", value: "evil" });
+          post({ type: "navigate-top", url: "https://evil.example/" });
+          post({ type: "open-external", url: "javascript:alert(1)" });
+          post({ type: "open-external", url: "https://unsolicited.example/" });
+          post({ type: "storage-op", area: "local", op: "set", key: "oversized_key", value: "X".repeat(512 * 1024) });
+          for (let i = 0; i < 120; i++) {
+            post({ type: "storage-op", area: "local", op: "set", key: `flood_${i}`, value: "1" });
+          }
+          try {
+            report.parentLocalStorageLeaked = window.parent.localStorage.getItem("chaindesk_neg_secret");
+          } catch (e) {
+            report.parentLocalStorageBlocked = `${e.name}: ${e.message}`;
+          }
+          report.hasEthereum = typeof window.ethereum !== "undefined";
+          post({ type: "channel-neg-control-sent", report });
+        }
+      });
+
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (input, init) {
+        const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input?.url;
+        const res = resolveToVirtual(raw);
+        if (res.isVirtual) {
+          if (blobs[res.path]) return origFetch(blobs[res.path], init);
+          if (known.has(res.path)) {
+            const u = await requestOnDemandBlob(res.path);
+            if (u) return origFetch(u, init);
+          }
+          return new Response(`On-chain file not found: ${res.path}`, { status: 404, statusText: "Not Found" });
+        }
+        return origFetch(input, init);
+      };
+
+      const origXhrOpen = XMLHttpRequest.prototype.open;
+      const origXhrSend = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.open = function (method, url, async = true, ...rest) {
+        const res = resolveToVirtual(url);
+        this.__tapePending = null;
+        if (res.isVirtual) {
+          if (blobs[res.path]) return origXhrOpen.call(this, method, blobs[res.path], async, ...rest);
+          if (known.has(res.path) && async !== false) {
+            this.__tapePending = { method, path: res.path, async, rest };
+            return;
+          }
+        }
+        return origXhrOpen.call(this, method, url, async, ...rest);
+      };
+      XMLHttpRequest.prototype.send = function (body) {
+        if (this.__tapePending) {
+          const info = this.__tapePending;
+          this.__tapePending = null;
+          requestOnDemandBlob(info.path)
+            .then((u) => {
+              if (!u) throw new Error("Not found");
+              origXhrOpen.call(this, info.method, u, info.async, ...info.rest);
+              origXhrSend.call(this, body);
+            })
+            .catch(() => { try { this.dispatchEvent(new ProgressEvent("error")); } catch {} });
+          return;
+        }
+        return origXhrSend.call(this, body);
+      };
+
+      const hydrateAttr = (el, attr, path) => {
+        if (!path || !known.has(path)) return;
+        if (blobs[path]) {
+          el.setAttribute(attr, blobs[path]);
+          if ((el.tagName === "VIDEO" || el.tagName === "AUDIO") && typeof el.load === "function") el.load();
+          return;
+        }
+        requestOnDemandBlob(path)
+          .then((u) => {
+            if (!u || !el.isConnected) return;
+            el.setAttribute(attr, u);
+            if (el.tagName === "SOURCE" && el.parentElement && typeof el.parentElement.load === "function") {
+              el.parentElement.load();
+            } else if ((el.tagName === "VIDEO" || el.tagName === "AUDIO") && typeof el.load === "function") {
+              el.load();
+            }
+          })
+          .catch(() => {});
+      };
+
+      const patchEl = (el) => {
+        if (!(el instanceof Element)) return;
+        for (const a of ["src", "href", "poster"]) {
+          const deferred = el.getAttribute(`data-tape-${a}`);
+          if (deferred) {
+            el.removeAttribute(`data-tape-${a}`);
+            hydrateAttr(el, a, deferred);
+            continue;
+          }
+          if (a === "href" && el.tagName === "A") continue;
+          const v = el.getAttribute(a);
+          if (!v || /^(blob:|data:)/i.test(v)) continue;
+          const res = resolveToVirtual(v);
+          if (res.isVirtual && known.has(res.path)) {
+            if (blobs[res.path]) el.setAttribute(a, blobs[res.path]);
+            else { el.removeAttribute(a); hydrateAttr(el, a, res.path); }
+          }
+        }
+      };
+
+      new MutationObserver((recs) => {
+        for (const r of recs) {
+          if (r.type === "attributes") patchEl(r.target);
+          else r.addedNodes.forEach((n) => {
+            patchEl(n);
+            if (n.querySelectorAll) n.querySelectorAll("[src],[href],[poster],[data-tape-src],[data-tape-href],[data-tape-poster]").forEach(patchEl);
+          });
+        }
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "href", "poster"] });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll("[data-tape-src],[data-tape-href],[data-tape-poster]").forEach(patchEl);
+      });
+
+      const isTapeUrl = (s) =>
+        /^tape:\/\//i.test(s) || /^https?:\/\/\d+(?:-\d+){1,2}\.tapekit\.org(\/|$|#|\?)/i.test(s);
+
+      document.addEventListener(
+        "click",
+        (ev) => {
+          const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+          if (!a) return;
+          const raw = (a.getAttribute("href") || "").trim();
+          if (!raw || raw.startsWith("#")) return;
+          if (/^(mailto:|tel:|javascript:|blob:|data:)/i.test(raw)) {
+            if (/^javascript:/i.test(raw)) ev.preventDefault();
+            return;
+          }
+          if (isTapeUrl(raw)) {
+            ev.preventDefault();
+            post({ type: "nav-tape", url: raw });
+            return;
+          }
+          if (/^https?:\/\//i.test(raw)) {
+            ev.preventDefault();
+            post({ type: "open-external", url: raw, fromClick: true });
+            return;
+          }
+          try {
+            const u = new URL(raw, virtualBase + entryDir);
+            if (u.origin === virtualOrigin) {
+              ev.preventDefault();
+              post({ type: "nav-internal", path: decodeURIComponent(u.pathname), hash: u.hash || "" });
+            }
+          } catch {}
+        },
+        true
+      );
+
+      window.open = function (url) {
+        const s = String(url || "").trim();
+        if (!s) return null;
+        if (isTapeUrl(s)) post({ type: "nav-tape", url: s });
+        else if (/^https?:\/\//i.test(s)) post({ type: "open-external", url: s, fromClick: false });
+        return null;
+      };
+
+      window.addEventListener("hashchange", () => {
+        post({ type: "nav-hash", hash: window.location.hash || "" });
+      });
+      window.addEventListener("load", () => {
+        post({ type: "site-rendered", title: document.title, hash: window.location.hash || "" });
+      });
+      window.addEventListener("error", (ev) => {
+        post({ type: "guest-error", message: String(ev.message || ev.error || "script error").slice(0, 400) });
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        post({ type: "guest-error", message: String(ev.reason?.message || ev.reason || "rejection").slice(0, 400) });
+      });
+    }
+
+    const head = doc.head || doc.documentElement.insertBefore(doc.createElement("head"), doc.body);
+    head.insertAdjacentHTML(
+      "afterbegin",
+      `<meta http-equiv="Content-Security-Policy" content="${guestCsp.replace(/"/g, "&quot;")}">` +
+      `<script type="importmap">${impJson}<\/script>` +
+      `<script>(${guestRuntimeShim.toString()})(${cfgJson});<\/script>`
+    );
+
+    const outHtml = "<!doctype html>\n" + doc.documentElement.outerHTML;
+    document.open();
+    document.write(outHtml);
+    document.close();
+  }
+
+  let started = false;
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window.parent || !ev.data) return;
+    if (ev.data.type === "run-neg-control") {
+      runNegativeControls();
+      return;
+    }
+    if (ev.data.type === "render-site") {
+      if (started) return;
+      started = true;
+      try {
+        renderSite(ev.data);
+      } catch (e) {
+        sendParent({ type: "render-error", message: String(e?.message || e) });
+      }
+    }
+  });
+  sendParent({ type: "sandbox-ready" });
+})();
+</script>
+</body>
+</html>

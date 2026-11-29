@@ -15,17 +15,41 @@ const { chromium, webkit } = require(pwMod);
 
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "apps/catalog.json"), "utf8"));
 const headersText = fs.readFileSync(path.join(ROOT, "_headers"), "utf8");
-const globalHeaders = {};
-let inGlobal = false;
+const headerRules = [];
+let curRule = null;
 for (const raw of headersText.split("\n")) {
   const line = raw.trim();
-  if (!line) continue;
-  if (line === "/*") { inGlobal = true; continue; }
-  if (line.startsWith("/")) { inGlobal = false; continue; }
-  if (inGlobal && line.includes(":")) {
+  if (!line || line.startsWith("#")) continue;
+  if (line.startsWith("/")) {
+    curRule = { pattern: line, ops: [] };
+    headerRules.push(curRule);
+  } else if (curRule && line.startsWith("!")) {
+    curRule.ops.push({ detach: true, name: line.slice(1).trim().toLowerCase() });
+  } else if (curRule && line.includes(":")) {
     const idx = line.indexOf(":");
-    globalHeaders[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    curRule.ops.push({ detach: false, name: line.slice(0, idx).trim(), value: line.slice(idx + 1).trim() });
   }
+}
+
+function headersForPath(urlPath) {
+  const out = {};
+  for (const rule of headerRules) {
+    const match =
+      rule.pattern === "/*" ||
+      rule.pattern === urlPath ||
+      (rule.pattern.endsWith("/*") && urlPath.startsWith(rule.pattern.slice(0, -1)));
+    if (!match) continue;
+    for (const op of rule.ops) {
+      if (op.detach) {
+        for (const k of Object.keys(out)) {
+          if (k.toLowerCase() === op.name) delete out[k];
+        }
+      } else {
+        out[op.name] = op.value;
+      }
+    }
+  }
+  return out;
 }
 
 const MIME = {
@@ -47,7 +71,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   const ext = path.extname(fp);
-  res.writeHead(200, { ...globalHeaders, "Content-Type": MIME[ext] || "application/octet-stream" });
+  res.writeHead(200, { ...headersForPath(urlPath), "Content-Type": MIME[ext] || "application/octet-stream" });
   fs.createReadStream(fp).pipe(res);
 });
 
@@ -119,9 +143,12 @@ async function testLifecycle(browserName, browserType) {
     }
     assert(await page.locator(iconSel).count() === 1, `${browserName}: ${id} icon missing after install (${iconSel})`);
 
-    // 写入模拟应用数据，用于验证卸载时同步清掉 localStorage
+    // 写入模拟应用数据，用于验证卸载时同步清掉 localStorage（对链上浏览器同时写入代存的各站记录）
     await page.evaluate((appId) => {
       localStorage.setItem(`chaindesk:app:${appId}:probeKey`, JSON.stringify({ ts: 1 }));
+      if (appId === "tapebrowser") {
+        localStorage.setItem(`chaindesk:app:tapebrowser:guest::xlayer:1.2.416.tape`, JSON.stringify({ theme: "light" }));
+      }
     }, id);
 
     // 2) 卸载：核验图标、开始菜单项、任务栏、本地数据全部清空
@@ -131,7 +158,11 @@ async function testLifecycle(browserName, browserType) {
     assert(Date.now() - t1 < 400, `${browserName}: uninstall ${id} took >=400ms`);
     assert(await page.locator(iconSel).count() === 0, `${browserName}: ${id} icon still present after uninstall`);
     assert(await page.locator(`.win[data-win-id="${id}"]`).count() === 0, `${browserName}: ${id} window still open after uninstall`);
-    const leftoverData = await page.evaluate((appId) => localStorage.getItem(`chaindesk:app:${appId}:probeKey`), id);
+    const leftoverData = await page.evaluate((appId) => {
+      const a = localStorage.getItem(`chaindesk:app:${appId}:probeKey`);
+      const b = appId === "tapebrowser" ? localStorage.getItem(`chaindesk:app:tapebrowser:guest::xlayer:1.2.416.tape`) : null;
+      return a || b;
+    }, id);
     assert(leftoverData === null, `${browserName}: ${id} localStorage not cleaned on uninstall`);
 
     // 3) 重新安装：核验图标恢复

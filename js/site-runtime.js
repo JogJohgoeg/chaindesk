@@ -4,11 +4,11 @@ import { escHtml, probeSite, callMcpTool, renderTapeInspect } from "./net.js";
 
 const DEFAULT_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups";
 
-export function mountApp(container, { manifest }) {
+export function mountApp(container, { manifest, wm }) {
   const ctrl = new AbortController();
   const web = manifest.web || {};
   const isCommunity = manifest.owner === "community";
-  // 别人的作品一律只显示卡片并在新标签打开，不嵌进桌面窗口
+  // 别人的作品一律只显示卡片并在新标签打开，不嵌进桌面窗口（链上作品另提供在「链上浏览器」打开）
   const mode = isCommunity ? "card" : (web.mode || "card");
   const sandbox = manifest.sandbox || DEFAULT_SANDBOX;
 
@@ -17,7 +17,7 @@ export function mountApp(container, { manifest }) {
   } else if (mode === "iframe-confirm") {
     mountConfirmIframe(container, manifest, web, sandbox, ctrl.signal);
   } else {
-    mountCard(container, manifest, web, ctrl.signal);
+    mountCard(container, manifest, web, ctrl.signal, wm);
   }
 
   return () => ctrl.abort();
@@ -139,7 +139,7 @@ function mountConfirmIframe(container, manifest, web, sandbox, signal) {
   doProbe();
 }
 
-function mountCard(container, manifest, web, signal) {
+function mountCard(container, manifest, web, signal, wm) {
   const url = web.url || manifest.source;
   const isCommunity = manifest.owner === "community";
   const authorName = manifest.author || "";
@@ -168,6 +168,7 @@ function mountCard(container, manifest, web, signal) {
         </div>
         <div class="site-card-actions">
           <a class="btn" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">在新标签打开 ↗</a>
+          ${web.tapeName ? `<button type="button" class="btn-ghost" id="cd-open-tape">在链上浏览器里打开</button>` : ""}
           <button type="button" class="btn-ghost" id="cd-reprobe">重新探测</button>
           ${web.tapeName ? `<button type="button" class="btn-ghost" id="cd-chain">查链上状态与文件（${escHtml(web.tapeName)}）</button>` : ""}
           ${extraHtml}
@@ -192,6 +193,16 @@ function mountCard(container, manifest, web, signal) {
   }
 
   container.querySelector("#cd-reprobe").addEventListener("click", doProbe);
+
+  const openTapeBtn = container.querySelector("#cd-open-tape");
+  if (openTapeBtn && web.tapeName && wm) {
+    openTapeBtn.addEventListener("click", () => {
+      wm.openApp("tapebrowser", {
+        target: web.tapeName,
+        missingHint: "「链上浏览器」已卸载，请先到软件管理重新安装",
+      });
+    });
+  }
 
   const chainBtn = container.querySelector("#cd-chain");
   if (chainBtn) {
