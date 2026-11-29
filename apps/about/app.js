@@ -32,7 +32,7 @@ export function mountApp(container, { wm, pm }) {
         <ul>
           <li><strong>吟游诗人（Bard · TC16I001）</strong>：自研 972,800 三值权重 + E8 嵌入全整数语言模型，与 15 mm² 开源工艺（SKY130）芯片设计同款。打包为 2,023 KiB EVM 字节码（SWAR 16×16 乘加），客户端采用整数 Viterbi 分词与 W8 防重复规则。</li>
           <li><strong>stories260K</strong>：源自 Andrej Karpathy 开源项目 <code>llama2.c</code>（TinyStories 26 万参数模型，<strong>MIT License</strong>，Copyright (c) 2023 Andrej Karpathy），量化为 per-row INT8 并打包为 823 KiB EVM 字节码（SWAR 11×23 乘加）。</li>
-          <li><strong>链上计算机（minc 第四版）</strong>：浏览器内嵌小 C 子集编译器，把 C 源码直接编成 EVM 字节码（256 位有符号 <code>int</code>，局部变量优先放栈上），随只读调用交给节点执行并返回 <code>main()</code> 的值与执行 gas。</li>
+          <li><strong>链上计算机（minc 第四版 · Rust-wasm + JS 双重校验）</strong>：核心编译器用零依赖 safe Rust 重写并编成 WebAssembly（<code>apps/chainpc/minc_wasm.wasm</code>，约 133 KiB，未装不加载），同时保留 JS 版 <code>minc.js</code> 做实时对照；每次编译两份都跑，逐字节一致才送往真链只读执行，不一致则拒绝运行并亮出两份结果。</li>
         </ul>
 
         <h4>软件目录（共 ${pkgs.length} 个已审核软件包，可在「软件管理」按需装卸）</h4>
@@ -57,8 +57,8 @@ export function mountApp(container, { wm, pm }) {
         <ul class="about-list-sm">
           <li><strong>语言模型真链逐字对拍（浏览器版 vs <code>chainllm.py</code>，4/4 逐字、逐 ID、逐 gas 一致）</strong>：
             BSC 吟游诗人 <code>"Once upon a time"</code>（6 词片，143,469,392 gas）、BSC 吟游诗人 <code>"One day, a little dog"</code>（6 词片，188,292,536 gas）、BSC stories260K <code>"Once upon a time"</code>（6 词片，36,717,223 gas）、X Layer stories260K <code>"One day"</code>（4 词片，21,193,954 gas）。未测过的开头不作保证。</li>
-          <li><strong>编译器逐字节对拍（浏览器 <code>minc.js</code> vs <code>minc.py</code> 第四版）</strong>：
-            13 段合法 C 程序（含 <code>p0.c</code>、<code>p1.c</code>、<code>p2.c</code> 及算术/位运算/短路/循环/遮蔽/数组复合赋值/256 位字面量/18 局部变量退回内存等）字节码与 SHA-256 全部逐字节一致；19 段非法程序同样报错拒绝。<code>p1.c</code> 输入 1000 在 BSC 实测返回 500,500、执行 gas 46,101。</li>
+          <li><strong>编译器三方逐字节对拍（Rust-wasm / <code>minc.py</code> / <code>minc.js</code> 第四版）</strong>：
+            共 2,796 段（3 个内置例子 + H 55 段 + RED 157 段 + RED v4 47 段 + 长链 2 段 + 桌面边界 32 段 + 2,500 段随机程序）全部逐字节一致（其中 <code>v4_tiny600</code> 需抬高 Python 默认递归上限；Rust 与 JS 直接通过）。另做 120,000 段模糊测试，Rust-wasm 0 崩溃、0 超时。<code>p1.c</code> 输入 1000 在 BSC 实测返回 500,500、执行 gas 46,101。</li>
         </ul>
 
         <h4>本次开机实测状态</h4>

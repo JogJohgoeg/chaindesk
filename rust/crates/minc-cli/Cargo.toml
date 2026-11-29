@@ -1,0 +1,13 @@
+[package]
+name = "minc-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Native CLI for minc v4 compiler"
+license = "MIT"
+
+[[bin]]
+name = "minc"
+path = "src/main.rs"
+
+[dependencies]
+minc-core = { path = "../minc-core" }

@@ -3,7 +3,7 @@
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; frame-src https://nand.aihashrate.stream https://aihashrate.stream https://www.aihashrate.stream https://jogjohgoeg.github.io; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; frame-src https://nand.aihashrate.stream https://aihashrate.stream https://www.aihashrate.stream https://jogjohgoeg.github.io; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
 
 /models/*
   Cache-Control: public, max-age=86400

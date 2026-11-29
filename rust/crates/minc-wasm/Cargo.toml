@@ -1,0 +1,12 @@
+[package]
+name = "minc-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency WebAssembly module for minc v4 compiler"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+minc-core = { path = "../minc-core" }

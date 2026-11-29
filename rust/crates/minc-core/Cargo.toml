@@ -1,0 +1,8 @@
+[package]
+name = "minc-core"
+version = "0.1.0"
+edition = "2021"
+description = "Safe, zero-dependency Rust core for the minc v4 C-subset-to-EVM compiler"
+license = "MIT"
+
+[dependencies]

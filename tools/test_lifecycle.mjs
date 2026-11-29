@@ -34,6 +34,7 @@ const MIME = {
   ".js": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".bin": "application/octet-stream",
+  ".wasm": "application/wasm",
 };
 
 const server = http.createServer((req, res) => {

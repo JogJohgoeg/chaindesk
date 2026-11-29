@@ -1,0 +1,14 @@
+[workspace]
+members = [
+    "crates/minc-core",
+    "crates/minc-cli",
+    "crates/minc-wasm",
+]
+resolver = "2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

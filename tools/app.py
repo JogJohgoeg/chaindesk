@@ -62,7 +62,7 @@ def regenerate_headers(catalog):
     frame_src = f"frame-src {' '.join(origins)}; " if origins else "frame-src 'none'; "
     csp = (
         "default-src 'none'; "
-        "script-src 'self'; "
+        "script-src 'self' 'wasm-unsafe-eval'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
         "connect-src 'self' https:; "

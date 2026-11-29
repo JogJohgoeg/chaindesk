@@ -324,7 +324,7 @@ export function mountApp(container, { wm, pm }) {
           signal: runningCtrl.signal,
           onStatus: (m) => { statusLine.textContent = m; },
         });
-        statusLine.textContent = `完成：${label} (${r.codeBytes}B, sha256 ${r.codeSha.slice(0, 12)}…)`;
+        statusLine.textContent = `完成：${label} (${r.codeBytes}B, sha256 ${r.codeSha.slice(0, 12)}…, ${r.verifyLine})`;
         printLine(`返回 = ${r.retSigned}（${r.retHex}） · 执行 gas = ${r.execGas.toLocaleString("en-US")} · ${r.chain} #${r.block} · ${r.seconds}s`, "ok");
       } catch (err) {
         if (err?.name === "AbortError") statusLine.textContent = "已停止。";

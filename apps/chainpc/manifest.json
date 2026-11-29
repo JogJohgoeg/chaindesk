@@ -2,15 +2,15 @@
   "id": "chainpc",
   "name": "链上计算机",
   "shortName": "链上计算机",
-  "summary": "minc 第四版 C 子集编译成 EVM 真链只读跑",
+  "summary": "minc 第四版 Rust-wasm 编成 EVM + JS 逐字节对照，真链只读跑",
   "icon": "C",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "builtin",
   "entry": "./apps/chainpc/app.js",
   "group": "core",
   "defaultInstalled": true,
   "removable": true,
-  "source": "桌面内置（浏览器编译器 + 公开只读 RPC）",
+  "source": "桌面内置（Rust-wasm 编译器 + JS 对照 + 公开只读 RPC）",
   "network": {
     "required": true,
     "domains": [

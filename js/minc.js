@@ -522,7 +522,9 @@ function names(e, name) {
     if (e.length > 1 && (e[0] === "id" || e[0] === "idx" || e[0] === "call") && e[1] === name) {
       return true;
     }
-    for (let i = 1; i < e.length; i++) {
+    // 函数调用的实参列表是纯表达式数组（e[0] 不是节点标签字符串），必须从下标 0 开始遍历
+    const start = typeof e[0] === "string" ? 1 : 0;
+    for (let i = start; i < e.length; i++) {
       if (names(e[i], name)) return true;
     }
   }

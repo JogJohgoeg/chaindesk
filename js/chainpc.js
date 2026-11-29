@@ -1,9 +1,10 @@
-// 链上计算机执行器：浏览器里用 minc.js 把 C 子集编译成 EVM 字节码，再通过只读 eth_call 在真链上运行
+// 链上计算机执行器：浏览器里用 Rust 编译出的 WebAssembly（minc_wasm.wasm）编译 C 子集，
+// 同时用 JS 版（minc.js）对照编译；两份结果逐字节一致才往真链只读执行，不一致直接拒绝并亮出两份结果。
 import {
   CHAINS, WRAP, INTERP, EMPTY, WRAP_CODE, NOP_CODE,
   rpcGasCap, rpcBatch, callParams, parseWrapRet, hexFromBytes, w256Hex, recordTelemetry,
 } from "./rpc.js";
-import { compileC } from "./minc.js";
+import { compileC, CErr } from "./minc.js";
 
 export const C_EXAMPLES = {
   p0: {
@@ -45,6 +46,14 @@ int main() {
   },
 };
 
+export class DualCompileMismatchError extends Error {
+  constructor(message, detail) {
+    super(message);
+    this.name = "DualCompileMismatchError";
+    this.detail = detail;
+  }
+}
+
 export function parseInputs(inputStr) {
   const parts = String(inputStr || "").trim().split(/\s+/).filter(Boolean);
   return parts.map((tok) => {
@@ -63,11 +72,170 @@ async function sha256Hex(bytes) {
   return "";
 }
 
-export async function compileOnly(src) {
-  const code = compileC(src);
-  const codeHex = hexFromBytes(code);
-  const codeSha = await sha256Hex(code);
-  return { code, codeHex, codeBytes: code.length, codeSha };
+async function gunzipBytes(rawBytes) {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("浏览器不支持原生 gzip 解压（DecompressionStream）");
+  }
+  const ds = new Blob([rawBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(ds).arrayBuffer());
+}
+
+// ---------------- Rust-wasm 懒加载与手写零依赖胶水 ----------------
+// 仅在调用编译时加载 apps/chainpc/minc_wasm.wasm；未装「链上计算机」时绝不请求。
+let wasmExportsPromise = null;
+const utf8Enc = new TextEncoder();
+const utf8Dec = new TextDecoder();
+
+export function unloadRustMinc() {
+  wasmExportsPromise = null;
+}
+
+async function getRustWasmExports() {
+  if (!wasmExportsPromise) {
+    wasmExportsPromise = (async () => {
+      const packCfg =
+        globalThis.__CHAINDESK_PACK__?.wasmConfig?.minc ||
+        globalThis.__CHAINDESK_PACK__?.modelConfig?._wasm?.minc;
+      const url = packCfg?.url || new URL("../apps/chainpc/minc_wasm.wasm", import.meta.url).href;
+      const resp = await fetch(url, { cache: "no-cache" });
+      if (!resp.ok) {
+        throw new Error(`加载 Rust 编译器模块失败（HTTP ${resp.status}）`);
+      }
+      let bytes = new Uint8Array(await resp.arrayBuffer());
+      if (packCfg?.gzip) {
+        bytes = await gunzipBytes(bytes);
+      }
+      if (packCfg?.sha256) {
+        const got = await sha256Hex(bytes);
+        if (got !== packCfg.sha256.toLowerCase()) {
+          throw new Error(`Rust 编译器 wasm SHA-256 核对失败（期望 ${packCfg.sha256.slice(0, 12)}…，实得 ${got.slice(0, 12)}…），已拒绝运行`);
+        }
+      }
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      return instance.exports;
+    })().catch((err) => {
+      wasmExportsPromise = null;
+      throw err;
+    });
+  }
+  return wasmExportsPromise;
+}
+
+async function compileRustWasmRaw(src) {
+  const exp = await getRustWasmExports();
+  const t0 = performance.now();
+  try {
+    const enc = utf8Enc.encode(String(src));
+    exp.minc_reset();
+    const buf = new Uint8Array(16);
+    const dv = new DataView(buf.buffer);
+    for (let i = 0; i < enc.length; i += 16) {
+      const n = Math.min(16, enc.length - i);
+      buf.fill(0);
+      buf.set(enc.subarray(i, i + n));
+      exp.minc_push16(
+        dv.getUint32(0, true),
+        dv.getUint32(4, true),
+        dv.getUint32(8, true),
+        dv.getUint32(12, true),
+        n
+      );
+    }
+    const ok = exp.minc_compile();
+    const len = exp.minc_out_len() >>> 0;
+    const out = new Uint8Array(len);
+    for (let i = 0; i < len; i += 4) {
+      const w = exp.minc_read4(i) >>> 0;
+      const rem = Math.min(4, len - i);
+      for (let j = 0; j < rem; j++) out[i + j] = (w >>> (j * 8)) & 0xff;
+    }
+    const ms = performance.now() - t0;
+    if (ok === 1) {
+      return { ok: true, code: out, ms };
+    }
+    return { ok: false, kind: "CErr", err: utf8Dec.decode(out), ms };
+  } catch (err) {
+    return { ok: false, kind: "Crash", err: String(err?.message || err), ms: performance.now() - t0 };
+  }
+}
+
+function compileJsRaw(src) {
+  const t0 = performance.now();
+  try {
+    const code = compileC(String(src));
+    return { ok: true, code, ms: performance.now() - t0 };
+  } catch (err) {
+    if (err instanceof CErr) {
+      return { ok: false, kind: "CErr", err: err.message, ms: performance.now() - t0 };
+    }
+    return { ok: false, kind: "Crash", err: String(err?.message || err), ms: performance.now() - t0 };
+  }
+}
+
+function bytesEqual(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+export async function compileOnly(src, hooks = null) {
+  const rs = hooks?.rust ? await hooks.rust(src) : await compileRustWasmRaw(src);
+  const js = hooks?.js ? hooks.js(src) : compileJsRaw(src);
+
+  // 两份均编译通过：逐字节比对
+  if (rs.ok && js.ok) {
+    const rsHex = hexFromBytes(rs.code);
+    const rsSha = await sha256Hex(rs.code);
+    if (bytesEqual(rs.code, js.code)) {
+      return {
+        code: rs.code,
+        codeHex: rsHex,
+        codeBytes: rs.code.length,
+        codeSha: rsSha,
+        verified: true,
+        verifyLine: "Rust 版与 JS 版编译结果一致",
+        rustMs: Number(rs.ms.toFixed(3)),
+        jsMs: Number(js.ms.toFixed(3)),
+      };
+    }
+    const jsHex = hexFromBytes(js.code);
+    const jsSha = await sha256Hex(js.code);
+    const detail = [
+      "Rust 版与 JS 版编译结果不一致，已拒绝运行！",
+      "",
+      `[Rust-wasm] ${rs.code.length} B · sha256=${rsSha}`,
+      `0x${rsHex}`,
+      "",
+      `[JS 对照] ${js.code.length} B · sha256=${jsSha}`,
+      `0x${jsHex}`,
+    ].join("\n");
+    throw new DualCompileMismatchError("Rust 版与 JS 版编译结果不一致，已拒绝运行", detail);
+  }
+
+  // 两份均正常拒绝（CErr）
+  if (!rs.ok && !js.ok && rs.kind === "CErr" && js.kind === "CErr") {
+    throw new CErr(`${rs.err}（Rust 版与 JS 版均拒绝）`);
+  }
+
+  // 一方通过一方拒绝，或一方发生异常崩溃：全部亮出并拒绝运行
+  const fmtSide = async (label, r) => {
+    if (r.ok) {
+      const hx = hexFromBytes(r.code);
+      const sh = await sha256Hex(r.code);
+      return `[${label}] 编译通过：${r.code.length} B · sha256=${sh}\n0x${hx}`;
+    }
+    return `[${label}] ${r.kind}：${r.err}`;
+  };
+  const detail = [
+    "Rust 版与 JS 版编译结果不一致，已拒绝运行！",
+    "",
+    await fmtSide("Rust-wasm", rs),
+    "",
+    await fmtSide("JS 对照", js),
+  ].join("\n");
+  throw new DualCompileMismatchError("Rust 版与 JS 版编译结果不一致，已拒绝运行", detail);
 }
 
 export async function runCOnChain({
@@ -83,8 +251,8 @@ export async function runCOnChain({
   const url = rpcUrl || cfg.rpc;
   const gasCap = rpcGasCap(chainKey, url);
 
-  if (onStatus) onStatus("正在本机用 minc.js 编译成 EVM 字节码…");
-  const { code, codeHex, codeBytes, codeSha } = await compileOnly(src);
+  if (onStatus) onStatus("正在本机用 Rust-wasm 编译并与 JS 版逐字节对照…");
+  const { code, codeHex, codeBytes, codeSha, verifyLine, rustMs, jsMs } = await compileOnly(src);
   const inputs = parseInputs(inputsStr);
   const cdHex = inputs.map((x) => w256Hex(x)).join("");
 
@@ -107,7 +275,7 @@ export async function runCOnChain({
   };
 
   const tAll0 = performance.now();
-  if (onStatus) onStatus(`已编出 ${codeBytes} 字节；已发出 1/2（链号、块号），在等 ${cfg.name} 节点…`);
+  if (onStatus) onStatus(`${verifyLine}（${codeBytes} B）；已发出 1/2（链号、块号），在等 ${cfg.name} 节点…`);
   const t1 = performance.now();
   const { results: [cidH, latestH], reqBytes: b1 } = await rpcBatch(
     url,
@@ -214,7 +382,7 @@ export async function runCOnChain({
     execGas,
     ms: ms2,
     ok: true,
-    note: `${codeBytes}B 字节码`,
+    note: `${codeBytes}B 字节码（Rust+JS一致）`,
   });
 
   const retHex32 = p1.rHex.slice(0, 64).padEnd(64, "0");
@@ -229,6 +397,9 @@ export async function runCOnChain({
     codeBytes,
     codeSha,
     codeHex,
+    verifyLine,
+    rustMs,
+    jsMs,
     inputs: inputs.map((x) => x.toString()),
     calldataZero: cdZero,
     calldataNonZero: cdNonZero,

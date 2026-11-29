@@ -1,6 +1,6 @@
-// 链上计算机软件包：写 C 子集源码 → 本机 minc.js 编成 EVM → 真链只读执行
+// 链上计算机软件包：写 C 子集源码 → 本机 Rust-wasm 编译并与 JS 版逐字节对照 → 真链只读执行
 import { rpcState } from "../../js/rpc.js";
-import { C_EXAMPLES, compileOnly, runCOnChain } from "../../js/chainpc.js";
+import { C_EXAMPLES, compileOnly, runCOnChain, DualCompileMismatchError, unloadRustMinc } from "../../js/chainpc.js";
 
 export function mountApp(container, { wm, storage }) {
   let abortCtrl = null;
@@ -32,7 +32,7 @@ export function mountApp(container, { wm, storage }) {
       </div>
 
       <div class="field" style="flex:1;min-height:150px">
-        <label for="cpc-src">C 源码（minc 第四版子集：256 位有符号 int，支持数组/if/while/for/函数/input，不支持浮点/char/指针/递归）</label>
+        <label for="cpc-src">C 源码（minc 第四版 Rust-wasm 编译 + JS 逐字节对照：256 位有符号 int，不支持浮点/char/指针/递归）</label>
         <textarea id="cpc-src" class="mono cpc-editor" spellcheck="false"></textarea>
       </div>
 
@@ -41,6 +41,10 @@ export function mountApp(container, { wm, storage }) {
         <button id="cpc-check" class="btn-ghost" type="button">仅本机编译检查</button>
         <button id="cpc-stop" class="btn-danger hidden" type="button">停止</button>
         <span id="cpc-compile-tag" class="mono" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+
+      <div id="cpc-verify" class="mono" style="font-size:12px;color:var(--muted);padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid var(--border)">
+        双编译器对照：每次编译均同时跑 Rust (wasm) 与 JS 两份实现，逐字节一致才允许上链执行。
       </div>
 
       <div class="doc-jump-bar">
@@ -76,6 +80,7 @@ export function mountApp(container, { wm, storage }) {
   const chkBtn = $("#cpc-check");
   const stopBtn = $("#cpc-stop");
   const tagEl = $("#cpc-compile-tag");
+  const verifyEl = $("#cpc-verify");
   const stBar = $("#cpc-status");
   const stTxt = $("#cpc-status-text");
   const detailEl = $("#cpc-detail");
@@ -92,6 +97,20 @@ export function mountApp(container, { wm, storage }) {
   function setStatus(cls, text) {
     stBar.className = "status-bar " + cls;
     stTxt.textContent = text;
+  }
+
+  function setVerify(state, text) {
+    verifyEl.textContent = text;
+    if (state === "ok") {
+      verifyEl.style.color = "var(--ok, #4ade80)";
+      verifyEl.style.borderColor = "rgba(74,222,128,0.35)";
+    } else if (state === "bad") {
+      verifyEl.style.color = "var(--bad, #f87171)";
+      verifyEl.style.borderColor = "rgba(248,113,113,0.45)";
+    } else {
+      verifyEl.style.color = "var(--muted)";
+      verifyEl.style.borderColor = "var(--border)";
+    }
   }
 
   function clearTimer() {
@@ -118,13 +137,22 @@ export function mountApp(container, { wm, storage }) {
     try {
       const c = await compileOnly(srcEl.value);
       tagEl.textContent = `编译通过：${c.codeBytes} B · sha256 ${c.codeSha.slice(0, 16)}…`;
+      setVerify("ok", `${c.verifyLine}（${c.codeBytes} B · Rust ${c.rustMs} ms / JS ${c.jsMs} ms）`);
       $("#cpc-bytes").textContent = `${c.codeBytes} B`;
-      setStatus("ok", `本机编译通过（${c.codeBytes} 字节 EVM，未连链）。`);
-      detailEl.textContent = `bytecode (${c.codeBytes}B, sha256=${c.codeSha}):\n0x${c.codeHex}`;
+      setStatus("ok", `本机编译通过（${c.codeBytes} 字节 EVM，${c.verifyLine}，未连链）。`);
+      detailEl.textContent = `${c.verifyLine}\nbytecode (${c.codeBytes}B, sha256=${c.codeSha}):\n0x${c.codeHex}`;
     } catch (err) {
-      tagEl.textContent = "编译报错";
-      setStatus("bad", `编译失败：${err?.message || err}`);
-      detailEl.textContent = String(err?.message || err);
+      if (err instanceof DualCompileMismatchError) {
+        tagEl.textContent = "两份编译不一致（已拒）";
+        setVerify("bad", "Rust 版与 JS 版编译结果不一致，已拒绝运行");
+        setStatus("bad", err.message);
+        detailEl.textContent = err.detail;
+      } else {
+        tagEl.textContent = "编译报错";
+        setVerify("", "两份编译器均拒绝该源码（语法或语义不合法）。");
+        setStatus("bad", `编译失败：${err?.message || err}`);
+        detailEl.textContent = String(err?.message || err);
+      }
     }
   });
 
@@ -161,8 +189,10 @@ export function mountApp(container, { wm, storage }) {
       $("#cpc-bytes").textContent = `${r.codeBytes} B`;
       $("#cpc-blk").textContent = `${r.chain} #${r.block}`;
       tagEl.textContent = `sha256 ${r.codeSha.slice(0, 16)}…`;
+      setVerify("ok", `${r.verifyLine}（${r.codeBytes} B · Rust ${r.rustMs} ms / JS ${r.jsMs} ms）`);
       setStatus("ok", `完成：返回值 ${r.retSigned}，执行 gas ${r.execGas.toLocaleString("en-US")}，用时 ${r.seconds.toFixed(2)}s。`);
       detailEl.textContent = [
+        `编译校验：${r.verifyLine}（Rust ${r.rustMs} ms / JS ${r.jsMs} ms）`,
         `结果（有符号）：${r.retSigned.toString()}`,
         `结果（无符号）：${r.retUnsigned.toString()}`,
         `结果（32B Hex）：${r.retHex}`,
@@ -174,6 +204,10 @@ export function mountApp(container, { wm, storage }) {
       clearTimer();
       if (err?.name === "AbortError") {
         setStatus("", "已手动停止。");
+      } else if (err instanceof DualCompileMismatchError) {
+        setVerify("bad", "Rust 版与 JS 版编译结果不一致，已拒绝运行");
+        setStatus("bad", err.message);
+        detailEl.textContent = err.detail;
       } else {
         setStatus("bad", `出错：${err?.message || err}`);
         detailEl.textContent = String(err?.message || err);
@@ -201,5 +235,6 @@ export function mountApp(container, { wm, storage }) {
   return () => {
     clearTimer();
     if (abortCtrl) abortCtrl.abort();
+    unloadRustMinc();
   };
 }
