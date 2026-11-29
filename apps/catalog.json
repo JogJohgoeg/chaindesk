@@ -424,7 +424,7 @@
       "shortName": "短链接",
       "summary": "s.aihashrate.stream 只读查任意短链指向",
       "icon": "s/",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "tool",
       "group": "tape",
       "owner": "21nand",
@@ -438,11 +438,13 @@
           "s.aihashrate.stream",
           "mcp.aihashrate.stream"
         ],
-        "frameOrigins": []
+        "frameOrigins": [
+          "https://s.aihashrate.stream"
+        ]
       },
       "window": {
-        "width": 660,
-        "height": 500
+        "width": 760,
+        "height": 580
       },
       "manifest": "apps/shortlink/manifest.json"
     },
