@@ -5,6 +5,7 @@ import {
   rpcGasCap, rpcBatch, callParams, parseWrapRet, hexFromBytes, w256Hex, recordTelemetry,
 } from "./rpc.js";
 import { compileC, CErr } from "./minc.js";
+import { fetchBytesWithRetry, isGzipBytes, isWasmBytes } from "./retry.js";
 
 export const C_EXAMPLES = {
   p0: {
@@ -90,19 +91,26 @@ export function unloadRustMinc() {
   wasmExportsPromise = null;
 }
 
-async function getRustWasmExports() {
+async function getRustWasmExports({ onRetry = null, signal = null } = {}) {
   if (!wasmExportsPromise) {
     wasmExportsPromise = (async () => {
       const packCfg =
         globalThis.__CHAINDESK_PACK__?.wasmConfig?.minc ||
         globalThis.__CHAINDESK_PACK__?.modelConfig?._wasm?.minc;
       const url = packCfg?.url || new URL("../apps/chainpc/minc_wasm.wasm", import.meta.url).href;
-      const resp = await fetch(url, { cache: "no-cache" });
-      if (!resp.ok) {
-        throw new Error(`加载 Rust 编译器模块失败（HTTP ${resp.status}）`);
-      }
-      let bytes = new Uint8Array(await resp.arrayBuffer());
-      if (packCfg?.gzip) {
+      const expectGz = Boolean(packCfg?.gzip);
+      const { bytes: rawBytes } = await fetchBytesWithRetry(url, {
+        label: "Rust 编译器模块（minc_wasm）",
+        fetchInit: { cache: "no-cache" },
+        validate: (b) => {
+          if (expectGz) return isGzipBytes(b) ? null : "返回内容不是有效的 gzip 压缩包";
+          return isWasmBytes(b) ? null : "返回内容不是有效的 WebAssembly 模块";
+        },
+        onRetry,
+        signal,
+      });
+      let bytes = rawBytes;
+      if (expectGz) {
         bytes = await gunzipBytes(bytes);
       }
       if (packCfg?.sha256) {
@@ -121,8 +129,8 @@ async function getRustWasmExports() {
   return wasmExportsPromise;
 }
 
-async function compileRustWasmRaw(src) {
-  const exp = await getRustWasmExports();
+async function compileRustWasmRaw(src, { onRetry = null, signal = null } = {}) {
+  const exp = await getRustWasmExports({ onRetry, signal });
   const t0 = performance.now();
   try {
     const enc = utf8Enc.encode(String(src));
@@ -181,7 +189,9 @@ function bytesEqual(a, b) {
 }
 
 export async function compileOnly(src, hooks = null) {
-  const rs = hooks?.rust ? await hooks.rust(src) : await compileRustWasmRaw(src);
+  const rs = hooks?.rust
+    ? await hooks.rust(src)
+    : await compileRustWasmRaw(src, { onRetry: hooks?.onStatus || null, signal: hooks?.signal || null });
   const js = hooks?.js ? hooks.js(src) : compileJsRaw(src);
 
   // 两份均编译通过：逐字节比对
@@ -252,7 +262,7 @@ export async function runCOnChain({
   const gasCap = rpcGasCap(chainKey, url);
 
   if (onStatus) onStatus("正在本机用 Rust-wasm 编译并与 JS 版逐字节对照…");
-  const { code, codeHex, codeBytes, codeSha, verifyLine, rustMs, jsMs } = await compileOnly(src);
+  const { code, codeHex, codeBytes, codeSha, verifyLine, rustMs, jsMs } = await compileOnly(src, { onStatus, signal });
   const inputs = parseInputs(inputsStr);
   const cdHex = inputs.map((x) => w256Hex(x)).join("");
 

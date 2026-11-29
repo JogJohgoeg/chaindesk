@@ -135,7 +135,9 @@ export function mountApp(container, { wm, storage }) {
 
   chkBtn.addEventListener("click", async () => {
     try {
-      const c = await compileOnly(srcEl.value);
+      const c = await compileOnly(srcEl.value, {
+        onStatus: (msg) => setStatus("busy", msg),
+      });
       tagEl.textContent = `编译通过：${c.codeBytes} B · sha256 ${c.codeSha.slice(0, 16)}…`;
       setVerify("ok", `${c.verifyLine}（${c.codeBytes} B · Rust ${c.rustMs} ms / JS ${c.jsMs} ms）`);
       $("#cpc-bytes").textContent = `${c.codeBytes} B`;

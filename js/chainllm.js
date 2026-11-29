@@ -7,6 +7,7 @@ import {
   CHAINS, WRAP, INTERP, EMPTY, WRAP_CODE, NOP_CODE,
   rpcGasCap, rpcBatch, callParams, parseWrapRet, hexFromBytes, w256Hex, recordTelemetry,
 } from "./rpc.js";
+import { fetchBytesWithRetry, isGzipBytes } from "./retry.js";
 
 export const MODEL_META = {
   bard: {
@@ -232,34 +233,84 @@ export function unpackLogits192(packedWords) {
   return out;
 }
 
-async function sha256Hex(bytes) {
+async function sha256Hex(bytes, strict = false) {
   if (globalThis.crypto?.subtle) {
     const dig = await crypto.subtle.digest("SHA-256", bytes);
     return hexFromBytes(new Uint8Array(dig));
   }
+  if (strict) {
+    throw new Error("浏览器不支持 WebCrypto SHA-256，无法核对模型指纹，已拒绝运行");
+  }
   return "";
 }
 
-export async function loadModel(modelId) {
+async function gunzipBytes(rawBytes) {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("浏览器不支持原生 gzip 解压（DecompressionStream）");
+  }
+  const ds = new Blob([rawBytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(ds).arrayBuffer());
+}
+
+function decodeBase64Bytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function fetchAndVerifyAsset(spec, label, { onRetry = null, signal = null } = {}) {
+  let rawBytes;
+  if (spec.inlineB64) {
+    rawBytes = decodeBase64Bytes(spec.inlineB64);
+  } else {
+    const isCross = /^https?:\/\//i.test(spec.url);
+    const { bytes } = await fetchBytesWithRetry(spec.url, {
+      label,
+      fetchInit: isCross ? { mode: "cors", credentials: "omit", cache: "no-cache" } : { cache: "no-cache" },
+      validate: spec.gzip ? (b) => (isGzipBytes(b) ? null : "返回内容不是有效的 gzip 压缩包") : null,
+      onRetry,
+      signal,
+    });
+    rawBytes = bytes;
+  }
+  if (spec.gzip) {
+    rawBytes = await gunzipBytes(rawBytes);
+  }
+  const gotSha = await sha256Hex(rawBytes, Boolean(spec.sha256));
+  if (spec.sha256 && gotSha !== spec.sha256.toLowerCase()) {
+    throw new Error(`${label} SHA-256 核对失败（期望 ${spec.sha256.slice(0, 12)}…，实得 ${gotSha.slice(0, 12)}…），已拒绝运行`);
+  }
+  return { bytes: rawBytes, sha256: gotSha };
+}
+
+export async function loadModel(modelId, { onRetry = null, signal = null } = {}) {
   if (loadedCache.has(modelId)) return loadedCache.get(modelId);
   const meta = MODEL_META[modelId];
   if (!meta) throw new Error(`未知模型：${modelId}`);
 
-  const t0 = performance.now();
-  const [binResp, tokResp] = await Promise.all([fetch(meta.binPath), fetch(meta.tokPath)]);
-  if (!binResp.ok) throw new Error(`读不到模型文件 ${meta.binPath}（HTTP ${binResp.status}）`);
-  if (!tokResp.ok) throw new Error(`读不到分词表 ${meta.tokPath}（HTTP ${tokResp.status}）`);
+  const packCfg = globalThis.__CHAINDESK_PACK__?.modelConfig?.[modelId];
+  const binSpec = packCfg?.bin || { url: meta.binPath, gzip: false, sha256: "" };
+  const tokSpec = packCfg?.tok || { url: meta.tokPath, gzip: false, sha256: "" };
 
-  const binBuf = await binResp.arrayBuffer();
-  const codeBytes = new Uint8Array(binBuf);
+  const t0 = performance.now();
+  const [binAsset, tokAsset] = await Promise.all([
+    fetchAndVerifyAsset(binSpec, `${meta.short}模型包`, { onRetry, signal }),
+    fetchAndVerifyAsset(tokSpec, `${meta.short}分词表`, { onRetry, signal }),
+  ]);
+
+  const codeBytes = binAsset.bytes;
   const codeHex = "0x" + hexFromBytes(codeBytes);
-  const codeSha = await sha256Hex(codeBytes);
+  const codeSha = binAsset.sha256;
 
   let tok;
   if (modelId === "bard") {
-    tok = await tokResp.json();
+    tok = JSON.parse(new TextDecoder("utf-8").decode(tokAsset.bytes));
   } else {
-    tok = parseTokStories(await tokResp.arrayBuffer(), 512);
+    tok = parseTokStories(
+      tokAsset.bytes.buffer.slice(tokAsset.bytes.byteOffset, tokAsset.bytes.byteOffset + tokAsset.bytes.byteLength),
+      512
+    );
   }
 
   const entry = {
@@ -268,6 +319,9 @@ export async function loadModel(modelId) {
     codeBytesLen: codeBytes.length,
     codeHex,
     codeSha,
+    tokSha: tokAsset.sha256,
+    verified: Boolean(binSpec.sha256 && tokSpec.sha256),
+    sourceMode: packCfg?.mode || "local",
     tok,
     loadMs: Math.round(performance.now() - t0),
   };
@@ -293,7 +347,7 @@ export async function generateOnChain({
   const gasCap = rpcGasCap(chainKey, url);
 
   if (onStatus) onStatus(`正在装载 ${MODEL_META[modelId].short} 模型字节码…`);
-  const model = await loadModel(modelId);
+  const model = await loadModel(modelId, { onRetry: onStatus, signal });
 
   const ptoks = isBard
     ? encodeBard(prompt, model.tok)

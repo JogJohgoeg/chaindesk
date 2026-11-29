@@ -23,10 +23,16 @@ export function mountApp(container, { wm, pm }) {
       </tr>`;
     }).join("");
 
+    const packMode = globalThis.__CHAINDESK_PACK__?.mode || "";
+    const packVer = globalThis.__CHAINDESK_PACK__?.packVersion ? ` ${globalThis.__CHAINDESK_PACK__.packVersion}` : "";
+    const honestWarnHtml = packMode === "full"
+      ? `<p class="about-warn"><strong>照实说明（链上完整版${escHtml(packVer)}）：</strong>21nand system 外壳、代码、Rust-wasm 编译器与压缩后的两个模型字节码均存在 BNB Chain 合约容器 <code>282.732.tape</code> 中，由网关 Service Worker 逐字节核对后解压，运行前再次核对原始 SHA-256。推理与 C 程序执行仍走公开节点只读 <code>eth_call</code> + 状态覆盖，不连钱包、不签名、不花钱。</p>`
+      : `<p class="about-warn"><strong>照实说明：</strong>区块链上并没有存着 21nand system、这台计算机或这两个语言模型。每次运行都是浏览器向公开节点发出只读 <code>eth_call</code> 并附带状态覆盖（state override），把字节码临时放进空地址跑一遍，不部署、不连钱包、不签名、不发交易、不花钱。</p>`;
+
     container.innerHTML = `
       <div class="about-app">
         <h3>21nand system（试做原型，未经他人复核）</h3>
-        <p class="about-warn"><strong>照实说明：</strong>区块链上并没有存着 21nand system、这台计算机或这两个语言模型。每次运行都是浏览器向公开节点发出只读 <code>eth_call</code> 并附带状态覆盖（state override），把字节码临时放进空地址跑一遍，不部署、不连钱包、不签名、不发交易、不花钱。</p>
+        ${honestWarnHtml}
 
         <h4>三个对外入口（<code>tape://282.732.tape/</code> 与 21nand system）</h4>
         <ul>

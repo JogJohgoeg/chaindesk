@@ -3,9 +3,11 @@ import { CHAINS, rpcState, subscribeRpc, probeNode } from "./rpc.js";
 import { loadModel } from "./chainllm.js";
 import { WindowManager } from "./wm.js";
 import { PackageManager } from "./pkg.js";
+import { renderBootRecovery } from "./retry.js";
 
 const bootScreen = document.getElementById("boot-screen");
 const bootLogEl = document.getElementById("boot-log");
+const bootRecoverEl = document.getElementById("boot-recover");
 const bootStatusEl = document.getElementById("boot-status");
 const bootDotEl = document.getElementById("boot-dot");
 const bootSkipBtn = document.getElementById("boot-skip");
@@ -89,22 +91,44 @@ trayGasBtn.addEventListener("click", () => {
 
 // 真实开机自检
 async function boot() {
+  if (bootRecoverEl) {
+    bootRecoverEl.classList.add("hidden");
+    bootRecoverEl.textContent = "";
+  }
+  bootDotEl.classList.remove("ok", "bad");
+  bootStatusEl.textContent = "正在启动…";
   addBootLine("21nand system 启动：纯静态零依赖 · 只读 eth_call · 软件包按需装卸（不连钱包、不花钱）");
 
   try {
-    await pm.init();
+    await pm.init({ onRetry: (msg) => addBootLine(msg, "warn") });
     pm.attachWindowManager(wm);
     addBootLine(`软件目录就绪：共 ${pm.listPackages().length} 个已审核软件包，当前已装 ${pm.listInstalled().length} 个（未装的脚本不加载、不探活）`, "ok");
   } catch (err) {
     addBootLine(`软件目录加载失败：${err?.message || err}`, "bad");
+    bootDotEl.classList.add("bad");
+    bootStatusEl.textContent = "启动失败";
+    renderBootRecovery(bootRecoverEl, {
+      message: "软件目录多次重试仍未读到。可以点下方「重试」，或换一个入口打开：",
+      onRetry: () => {
+        addBootLine("手动重试启动 21nand system…", "dim");
+        boot();
+      },
+    });
+    return;
   }
 
   // 仅当吟游诗人已安装时预载模型字节码（卸载后不额外拉取大模型）
+  const onModelRetry = (msg) => addBootLine(msg, "warn");
   const modelPromise = pm.isInstalled("bard")
-    ? Promise.all([loadModel("bard"), loadModel("stories260k")])
+    ? Promise.all([
+        loadModel("bard", { onRetry: onModelRetry }),
+        loadModel("stories260k", { onRetry: onModelRetry }),
+      ])
         .then(([b, s]) => {
-          addBootLine(`模型就绪：吟游诗人 ${(b.codeBytesLen / 1024).toFixed(1)} KiB（${b.loadMs} ms，sha256 ${b.codeSha.slice(0, 12)}…）`, "ok");
-          addBootLine(`模型就绪：stories260K ${(s.codeBytesLen / 1024).toFixed(1)} KiB（${s.loadMs} ms，sha256 ${s.codeSha.slice(0, 12)}…）`, "ok");
+          const tagB = b.verified ? " 已核 sha256 ✓" : "";
+          const tagS = s.verified ? " 已核 sha256 ✓" : "";
+          addBootLine(`模型就绪：吟游诗人 ${(b.codeBytesLen / 1024).toFixed(1)} KiB（${b.loadMs} ms，sha256 ${b.codeSha.slice(0, 12)}…${tagB}）`, "ok");
+          addBootLine(`模型就绪：stories260K ${(s.codeBytesLen / 1024).toFixed(1)} KiB（${s.loadMs} ms，sha256 ${s.codeSha.slice(0, 12)}…${tagS}）`, "ok");
           return true;
         })
         .catch((err) => {

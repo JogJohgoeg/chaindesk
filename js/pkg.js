@@ -1,5 +1,6 @@
 // 软件包管理器：从 apps/catalog.json 加载目录、按访客 localStorage 管理安装与卸载、按需动态加载脚本
 // 安全规则：只允许安装目录内经主人审核的软件包，不提供从任意网址安装
+import { fetchBytesWithRetry } from "./retry.js";
 
 const STORAGE_INSTALLED = "chaindesk:installed";
 const APP_DATA_PREFIX = "chaindesk:app:";
@@ -93,10 +94,20 @@ export class PackageManager {
     }
   }
 
-  async init() {
-    const resp = await fetch("./apps/catalog.json", { cache: "no-cache" });
-    if (!resp.ok) throw new Error(`读取软件目录失败（HTTP ${resp.status}）`);
-    const cat = await resp.json();
+  async init({ onRetry = null, signal = null } = {}) {
+    const pack = globalThis.__CHAINDESK_PACK__;
+    let cat;
+    if (pack?.catalog) {
+      cat = pack.catalog;
+    } else {
+      const { bytes } = await fetchBytesWithRetry("./apps/catalog.json", {
+        label: "软件目录（apps/catalog.json）",
+        fetchInit: { cache: "no-cache" },
+        onRetry,
+        signal,
+      });
+      cat = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    }
     this.catalog = cat;
     this.groups = Array.isArray(cat.groups) ? cat.groups : [];
     this.packages.clear();
@@ -145,14 +156,24 @@ export class PackageManager {
     return [...this.packages.values()].filter((p) => !this.installed.has(p.id));
   }
 
-  async loadManifest(id) {
+  async loadManifest(id, { onRetry = null, signal = null } = {}) {
     if (!this.packages.has(id)) throw new Error(`目录里没有这个软件：${id}`);
     if (this.manifests.has(id)) return this.manifests.get(id);
+    const pack = globalThis.__CHAINDESK_PACK__;
+    if (pack?.manifests?.[id]) {
+      const manifest = pack.manifests[id];
+      this.manifests.set(id, manifest);
+      return manifest;
+    }
     const pkg = this.packages.get(id);
     const url = pkg.manifest ? `./${pkg.manifest.replace(/^\.\//, "")}` : `./apps/${id}/manifest.json`;
-    const resp = await fetch(url, { cache: "no-cache" });
-    if (!resp.ok) throw new Error(`读取软件包清单失败：${id}（HTTP ${resp.status}）`);
-    const manifest = await resp.json();
+    const { bytes } = await fetchBytesWithRetry(url, {
+      label: `软件包清单（${id}）`,
+      fetchInit: { cache: "no-cache" },
+      onRetry,
+      signal,
+    });
+    const manifest = JSON.parse(new TextDecoder("utf-8").decode(bytes));
     this.manifests.set(id, manifest);
     return manifest;
   }
@@ -165,9 +186,11 @@ export class PackageManager {
       return this.loadedModules.get(manifest.id);
     }
     const entry = manifest.entry || "./js/site-runtime.js";
-    // 模块路径相对于网页根目录解析，避免相对路径偏移
-    const absUrl = new URL(entry, window.location.href).href;
-    const mod = await import(absUrl);
+    const pack = globalThis.__CHAINDESK_PACK__;
+    // 链上打包模式经 __CHAINDESK_PACK__ 按需加载模块；静态模式相对网页根目录解析
+    const mod = pack?.importEntry
+      ? await pack.importEntry(entry)
+      : await import(new URL(entry, window.location.href).href);
     if (!this.isInstalled(manifest.id)) {
       throw new Error(`软件已卸载：${manifest.id}`);
     }
@@ -201,6 +224,10 @@ export class PackageManager {
     }
     // 2. 清除该软件在浏览器里保存的数据与运行引用
     clearAppStorage(id);
+    const oldMan = this.manifests.get(id);
+    if (oldMan?.entry && globalThis.__CHAINDESK_PACK__?.revokeEntry) {
+      globalThis.__CHAINDESK_PACK__.revokeEntry(oldMan.entry);
+    }
     this.loadedModules.delete(id);
     this.manifests.delete(id);
     // 3. 更新已装清单

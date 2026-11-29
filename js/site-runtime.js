@@ -64,7 +64,7 @@ function mountIframe(container, manifest, web, sandbox) {
     curUrl = url;
     t0 = performance.now();
     dotEl.className = "status-dot busy";
-    urlEl.textContent = url.replace(/^https:\/\//, "");
+    urlEl.textContent = /^https?:\/\//i.test(url) ? url.replace(/^https?:\/\//i, "") : new URL(url, window.location.href).pathname;
     extEl.href = url;
     msgEl.textContent = "正在加载页面…";
     frameEl.src = url;

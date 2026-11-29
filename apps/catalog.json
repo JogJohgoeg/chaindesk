@@ -701,6 +701,34 @@
       },
       "manifest": "apps/youtape/manifest.json",
       "webMode": "card"
+    },
+    {
+      "id": "kanju",
+      "name": "看剧AI",
+      "shortName": "看剧AI",
+      "summary": "看剧AI 影视搜索与内容发现工具，支持电影、电视剧、动漫、综艺片库浏览与智能推荐",
+      "icon": "剧",
+      "version": "1.0.0",
+      "type": "web",
+      "group": "community",
+      "owner": "community",
+      "author": "看剧AI（kanju.ai）",
+      "defaultInstalled": true,
+      "removable": true,
+      "source": "https://kanju.ai/",
+      "network": {
+        "required": true,
+        "domains": [
+          "kanju.ai"
+        ],
+        "frameOrigins": []
+      },
+      "window": {
+        "width": 660,
+        "height": 500
+      },
+      "manifest": "apps/kanju/manifest.json",
+      "webMode": "card"
     }
   ]
 }
