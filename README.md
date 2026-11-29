@@ -4,6 +4,11 @@
 
 > **照实说明**：链上并没有存着这台桌面、计算机或语言模型；每次链上计算都是随只读请求临时送入空地址执行。不连钱包、不签名、不发交易、不花钱。纯静态零依赖（无 CDN、无 npm、无外部字体、无统计脚本、无构建步骤）。
 
+## 对外三个入口
+1. `https://desk.aihashrate.stream/`（Cloudflare Pages 静态桌面）
+2. `https://21nand.bem.city/`（链上 `tape://282.732.tape/`，经 bem.city 网关）
+3. `https://282-732.tapekit.org/`（链上 `tape://282.732.tape/`，经 TapeKit 官方网关）
+
 ## 软件包结构
 - `apps/<id>/manifest.json`：单个软件包的名称、图标、版本、类型（`builtin` 内置应用 / `web` 网站应用 / `tool` 小工具）、入口、联网域名、是否默认安装与分组。
 - `apps/catalog.json`：全部经审核可装软件的总目录（共 23 个软件包，默认安装 15 个，其余 8 个在「软件管理」一键安装）。

@@ -28,6 +28,13 @@ export function mountApp(container, { wm, pm }) {
         <h3>链上桌面（ChainDesk · 试做原型，未经他人复核）</h3>
         <p class="about-warn"><strong>照实说明：</strong>区块链上并没有存着这台桌面、这台计算机或这两个语言模型。每次运行都是浏览器向公开节点发出只读 <code>eth_call</code> 并附带状态覆盖（state override），把字节码临时放进空地址跑一遍，不部署、不连钱包、不签名、不发交易、不花钱。</p>
 
+        <h4>三个对外入口（<code>tape://282.732.tape/</code> 与本桌面）</h4>
+        <ul>
+          <li><a href="https://desk.aihashrate.stream/" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>https://desk.aihashrate.stream/</code></a>：Cloudflare Pages 静态桌面入口。</li>
+          <li><a href="https://21nand.bem.city/" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>https://21nand.bem.city/</code></a>：链上完整版，经 bem.city 网关实时从 BNB Chain 读出并核对。</li>
+          <li><a href="https://282-732.tapekit.org/" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>https://282-732.tapekit.org/</code></a>：链上完整版，经 TapeKit 官方网关实时从 BNB Chain 读出并核对。</li>
+        </ul>
+
         <h4>里面跑的是什么（模型来历与许可）</h4>
         <ul>
           <li><strong>吟游诗人（Bard · TC16I001）</strong>：自研 972,800 三值权重 + E8 嵌入全整数语言模型，与 15 mm² 开源工艺（SKY130）芯片设计同款。打包为 2,023 KiB EVM 字节码（SWAR 16×16 乘加），客户端采用整数 Viterbi 分词与 W8 防重复规则。</li>
