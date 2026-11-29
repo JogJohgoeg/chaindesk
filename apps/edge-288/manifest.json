@@ -30,5 +30,7 @@
     "tapeName": "288.732.tape",
     "desc": "两步验证码生成器（288.732.tape），兼容 Google Authenticator 的二维码与转移格式。帐号保存在本机，可用通行密钥加密备份到自己的 TapeOut 电路容器。",
     "embedReason": "边缘站响应头 CSP 含 frame-ancestors 'none'，浏览器禁止嵌入（安全类验证器也应独立标签运行）。"
-  }
+  },
+  "owner": "21nand",
+  "author": "21nand"
 }

@@ -21,6 +21,8 @@ export class WindowManager {
     this.focusedId = null;
     this.cascade = 0;
     this.activeGroup = "all";
+    this.folderGroup = "all";
+    this._folderRender = null;
     this._toastTimer = null;
 
     this._bindGlobal();
@@ -72,6 +74,8 @@ export class WindowManager {
   registerApp(app, { silent = false } = {}) {
     const normalized = {
       group: "core",
+      owner: "21nand",
+      author: "21nand",
       modeTag: "内置应用",
       shortTitle: app.title,
       ...app,
@@ -85,10 +89,11 @@ export class WindowManager {
       this.close(appId);
     }
     this.apps.delete(appId);
-    // 若当前筛选分组已空，回到「全部」
-    if (this.activeGroup !== "all") {
-      const hasAny = [...this.apps.values()].some((a) => a.group === this.activeGroup);
-      if (!hasAny) this.activeGroup = "all";
+    if (this.folderGroup !== "all") {
+      const hasAny = [...this.apps.values()].some(
+        (a) => (a.owner || "21nand") === "21nand" && a.group === this.folderGroup
+      );
+      if (!hasAny) this.folderGroup = "all";
     }
     this.renderLauncher();
   }
@@ -97,12 +102,16 @@ export class WindowManager {
     this._renderFilterBar();
     this._renderDesktopIcons();
     this._renderStartMenu();
+    if (typeof this._folderRender === "function") {
+      this._folderRender();
+    }
   }
 
   _orderedGroups() {
     const known = [...this.groups];
     const seen = new Set(known.map((g) => g.id));
     for (const app of this.apps.values()) {
+      if ((app.owner || "21nand") !== "21nand") continue;
       if (!seen.has(app.group)) {
         seen.add(app.group);
         known.push({ id: app.group, label: app.group });
@@ -113,83 +122,166 @@ export class WindowManager {
 
   _renderFilterBar() {
     if (!this.filterEl) return;
+    // 顶层桌面直接摆 21nand 文件夹、别人作品与系统图标，不在桌面堆分组标签
     this.filterEl.textContent = "";
+    this.filterEl.classList.add("hidden");
+  }
 
-    const counts = new Map();
-    for (const app of this.apps.values()) {
-      counts.set(app.group, (counts.get(app.group) || 0) + 1);
-    }
-
-    const tabs = [{ id: "all", label: `全部 (${this.apps.size})` }];
-    for (const g of this._orderedGroups()) {
-      const n = counts.get(g.id) || 0;
-      if (n > 0) tabs.push({ id: g.id, label: `${g.label} (${n})` });
-    }
-
-    for (const tab of tabs) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "desk-tab" + (this.activeGroup === tab.id ? " active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(this.activeGroup === tab.id));
-      btn.textContent = tab.label;
-      btn.addEventListener("click", () => {
-        this.activeGroup = tab.id;
-        this._renderFilterBar();
-        this._renderDesktopIcons();
-      });
-      this.filterEl.appendChild(btn);
-    }
+  _createAppIconBtn(app) {
+    const iconBtn = document.createElement("button");
+    iconBtn.type = "button";
+    iconBtn.className = "desk-icon";
+    iconBtn.setAttribute("role", "listitem");
+    iconBtn.dataset.appId = app.id;
+    iconBtn.title = `${app.title} — ${app.subtitle || ""}`;
+    const glyphClass = (app.owner === "community") ? "community" : app.group;
+    iconBtn.innerHTML = `
+      <span class="desk-glyph desk-g-${esc(glyphClass)}">${esc(app.glyph)}</span>
+      <span class="desk-label">${esc(app.shortTitle || app.title)}</span>
+    `;
+    iconBtn.addEventListener("click", () => this.openApp(app.id));
+    return iconBtn;
   }
 
   _renderDesktopIcons() {
     this.iconsEl.textContent = "";
-    const ordered = this._orderedGroups();
-    const groupsToShow = this.activeGroup === "all"
-      ? ordered
-      : ordered.filter((g) => g.id === this.activeGroup);
+    const grid = document.createElement("div");
+    grid.className = "desk-root-grid";
 
-    for (const g of groupsToShow) {
-      const list = [...this.apps.values()].filter((a) => a.group === g.id);
-      if (!list.length) continue;
+    const allApps = [...this.apps.values()];
+    const ownerApps = allApps.filter((a) => (a.owner || "21nand") === "21nand");
+    const communityApps = allApps.filter((a) => a.owner === "community");
+    const systemApps = allApps.filter((a) => a.owner === "system");
 
-      const sec = document.createElement("section");
-      sec.className = "desk-group";
-      sec.dataset.group = g.id;
+    // 1. 站长作品收进桌面上的「21nand」文件夹
+    const folderBtn = document.createElement("button");
+    folderBtn.type = "button";
+    folderBtn.className = "desk-icon desk-folder";
+    folderBtn.setAttribute("role", "listitem");
+    folderBtn.dataset.folderId = "21nand";
+    folderBtn.title = `21nand 文件夹（共 ${ownerApps.length} 个已装站长作品）`;
+    folderBtn.innerHTML = `
+      <span class="desk-folder-glyph" aria-hidden="true">
+        <span class="desk-folder-tab"></span>
+        <span class="desk-folder-count mono">${ownerApps.length}</span>
+      </span>
+      <span class="desk-label">21nand</span>
+    `;
+    folderBtn.addEventListener("click", () => this.openFolder("21nand"));
+    grid.appendChild(folderBtn);
 
-      const head = document.createElement("div");
-      head.className = "desk-group-head";
-      head.textContent = g.label;
-      sec.appendChild(head);
-
-      if (g.note) {
-        const note = document.createElement("div");
-        note.className = "desk-group-note";
-        note.textContent = g.note;
-        sec.appendChild(note);
-      }
-
-      const grid = document.createElement("div");
-      grid.className = "desk-group-grid";
-
-      for (const app of list) {
-        const iconBtn = document.createElement("button");
-        iconBtn.type = "button";
-        iconBtn.className = "desk-icon";
-        iconBtn.setAttribute("role", "listitem");
-        iconBtn.dataset.appId = app.id;
-        iconBtn.title = `${app.title} — ${app.subtitle || ""}`;
-        iconBtn.innerHTML = `
-          <span class="desk-glyph desk-g-${esc(app.group)}">${esc(app.glyph)}</span>
-          <span class="desk-label">${esc(app.shortTitle || app.title)}</span>
-        `;
-        iconBtn.addEventListener("click", () => this.openApp(app.id));
-        grid.appendChild(iconBtn);
-      }
-
-      sec.appendChild(grid);
-      this.iconsEl.appendChild(sec);
+    // 2. 别人的作品正常放桌面
+    for (const app of communityApps) {
+      grid.appendChild(this._createAppIconBtn(app));
     }
+
+    // 3. 系统自带图标（软件管理、关于）留在桌面，不收进 21nand 文件夹
+    for (const app of systemApps) {
+      grid.appendChild(this._createAppIconBtn(app));
+    }
+
+    this.iconsEl.appendChild(grid);
+  }
+
+  openFolder(folderId = "21nand") {
+    const winId = `folder-${folderId}`;
+    if (this.wins.has(winId)) {
+      const w = this.wins.get(winId);
+      w.minimized = false;
+      w.el.classList.remove("minimized");
+      if (typeof this._folderRender === "function") this._folderRender();
+      this.focus(winId);
+      this._renderTaskbar();
+      return w;
+    }
+
+    const folderApp = {
+      id: winId,
+      title: folderId,
+      shortTitle: folderId,
+      glyph: "▣",
+      width: 780,
+      height: 540,
+      mount: (container) => {
+        container.innerHTML = `
+          <div class="folder-win">
+            <div class="folder-filter" role="tablist" aria-label="${esc(folderId)} 文件夹小组筛选"></div>
+            <div class="folder-body"></div>
+          </div>
+        `;
+        const filterEl = container.querySelector(".folder-filter");
+        const bodyEl = container.querySelector(".folder-body");
+
+        const renderFolder = () => {
+          const ownerApps = [...this.apps.values()].filter((a) => (a.owner || "21nand") === "21nand");
+          const counts = new Map();
+          for (const a of ownerApps) counts.set(a.group, (counts.get(a.group) || 0) + 1);
+
+          const ordered = this._orderedGroups();
+          const tabs = [{ id: "all", label: `全部 (${ownerApps.length})` }];
+          for (const g of ordered) {
+            const n = counts.get(g.id) || 0;
+            if (n > 0) tabs.push({ id: g.id, label: `${g.label} (${n})` });
+          }
+
+          filterEl.textContent = "";
+          for (const t of tabs) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "desk-tab" + (this.folderGroup === t.id ? " active" : "");
+            b.setAttribute("role", "tab");
+            b.setAttribute("aria-selected", String(this.folderGroup === t.id));
+            b.textContent = t.label;
+            b.addEventListener("click", () => {
+              this.folderGroup = t.id;
+              renderFolder();
+            });
+            filterEl.appendChild(b);
+          }
+
+          bodyEl.textContent = "";
+          const groupsToShow = this.folderGroup === "all"
+            ? ordered
+            : ordered.filter((g) => g.id === this.folderGroup);
+
+          let rendered = 0;
+          for (const g of groupsToShow) {
+            const list = ownerApps.filter((a) => a.group === g.id);
+            if (!list.length) continue;
+            rendered += list.length;
+
+            const sec = document.createElement("section");
+            sec.className = "desk-group";
+            sec.dataset.group = g.id;
+
+            const head = document.createElement("div");
+            head.className = "desk-group-head";
+            head.textContent = g.label;
+            sec.appendChild(head);
+
+            const gGrid = document.createElement("div");
+            gGrid.className = "desk-group-grid";
+            for (const app of list) {
+              gGrid.appendChild(this._createAppIconBtn(app));
+            }
+            sec.appendChild(gGrid);
+            bodyEl.appendChild(sec);
+          }
+
+          if (rendered === 0) {
+            bodyEl.innerHTML = `<div class="sm-empty">21nand 文件夹里还没有已装应用，可在「软件管理」中安装。</div>`;
+          }
+        };
+
+        this._folderRender = renderFolder;
+        renderFolder();
+        return () => {
+          if (this._folderRender === renderFolder) this._folderRender = null;
+        };
+      },
+    };
+
+    return this._mountWindow(winId, folderApp, {});
   }
 
   _renderStartMenu() {
@@ -209,21 +301,27 @@ export class WindowManager {
       listEl.textContent = "";
       let matched = 0;
 
-      for (const g of this._orderedGroups()) {
-        const items = [...this.apps.values()].filter((a) => {
-          if (a.group !== g.id) return false;
-          if (!q) return true;
-          const hay = `${a.id} ${a.title} ${a.shortTitle || ""} ${a.subtitle || ""}`.toLowerCase();
-          return hay.includes(q);
-        });
-        if (!items.length) continue;
+      const allApps = [...this.apps.values()];
+      const filterByQ = (list) => list.filter((a) => {
+        if (!q) return true;
+        const hay = `${a.id} ${a.title} ${a.shortTitle || ""} ${a.subtitle || ""} ${a.author || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
 
+      const sections = [
+        { label: "别人的作品", items: filterByQ(allApps.filter((a) => a.owner === "community")) },
+        { label: "21nand", items: filterByQ(allApps.filter((a) => (a.owner || "21nand") === "21nand")) },
+        { label: "系统", items: filterByQ(allApps.filter((a) => a.owner === "system")) },
+      ];
+
+      for (const sec of sections) {
+        if (!sec.items.length) continue;
         const gTitle = document.createElement("div");
         gTitle.className = "sm-group-title";
-        gTitle.textContent = g.id === "thirdparty" ? `${g.label}（站长收录的外站链接）` : g.label;
+        gTitle.textContent = sec.label;
         listEl.appendChild(gTitle);
 
-        for (const app of items) {
+        for (const app of sec.items) {
           matched += 1;
           const mBtn = document.createElement("button");
           mBtn.type = "button";
@@ -275,6 +373,11 @@ export class WindowManager {
       this._renderTaskbar();
       return w;
     }
+
+    return this._mountWindow(appId, app, opts);
+  }
+
+  _mountWindow(appId, app, opts = {}) {
 
     const layerRect = this.layerEl.getBoundingClientRect();
     const isMobile = window.innerWidth <= 640;

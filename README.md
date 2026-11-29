@@ -11,7 +11,7 @@
 
 ## 软件包结构
 - `apps/<id>/manifest.json`：单个软件包的名称、图标、版本、类型（`builtin` 内置应用 / `web` 网站应用 / `tool` 小工具）、入口、联网域名、是否默认安装与分组。
-- `apps/catalog.json`：全部经站长审核收录软件的总目录（共 24 个软件包，默认安装 15 个，其余 9 个在「软件管理」一键安装；其中「别人的软件」分组单独区分、默认不预装、一律在新标签打开）。
+- `apps/catalog.json`：全部经站长收录软件的总目录（共 24 个软件包，默认安装 16 个，其余 8 个在「软件管理」一键安装；站长作品收进桌面「21nand」文件夹，别人的作品直接正常摆在桌面并在新标签打开，「软件管理」与「关于」留在桌面）。
 - `rust/`：`minc` 第四版 C 子集编译器的零依赖 safe Rust 源码（`minc-core` / `minc-cli` / `minc-wasm`），编出的 `apps/chainpc/minc_wasm.wasm` 随「链上计算机」软件包按需加载，并与 `js/minc.js` 每次编译逐字节互相核对。
 - `_headers`：CSP 的 `frame-src` 白名单由 `tools/app.py` 自动根据目录生成（`script-src` 仅放开 `'self' 'wasm-unsafe-eval'`），不手写防漏。
 

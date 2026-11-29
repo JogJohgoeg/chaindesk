@@ -26,5 +26,7 @@
   "tool": {
     "desc": "把 TapeOut 链上名字一键变成短链接，还能自定义名字。桌内支持只读查询任意短链接指向，不跳转、不修改。",
     "embedReason": "响应头 CSP 含 frame-ancestors 'none'，浏览器禁止嵌入；桌内经公开只读 MCP 提供短链解析功能。"
-  }
+  },
+  "owner": "21nand",
+  "author": "21nand"
 }

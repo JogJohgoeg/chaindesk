@@ -231,6 +231,8 @@ export class PackageManager {
     return {
       id: pkg.id,
       group: pkg.group || "sites",
+      owner: pkg.owner || "21nand",
+      author: pkg.author || "21nand",
       title: pkg.name,
       shortTitle: pkg.shortName || pkg.name,
       subtitle: pkg.summary || "",

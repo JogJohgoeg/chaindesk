@@ -7,8 +7,8 @@
   "version": "1.0.0",
   "type": "web",
   "entry": "./js/site-runtime.js",
-  "group": "thirdparty",
-  "defaultInstalled": false,
+  "group": "community",
+  "defaultInstalled": true,
   "removable": true,
   "source": "https://1-2-416.tapekit.org/#/",
   "network": {
@@ -27,11 +27,11 @@
     "mode": "card",
     "url": "https://1-2-416.tapekit.org/#/",
     "corsReadable": false,
-    "desc": "YouTape 是基于 DeWEB 和 TapeRelay 的开源去中心化影视系统。观众无需注册或连接钱包即可观看。链上页面位于 X Layer 的 1.2.416.tape（7 个链上文件，SHA-256 核对），片库与影片/海报/字幕经外部 TapeRelay 节点读取并由对方维护。",
-    "thirdPartyNote": "这不是本站作者的作品，是站长看过后收录的链接，内容由对方负责。",
-    "walletNote": "21nand system 自己从不连钱包，点开以后是对方的网站。该站观众观看无需注册或连钱包，但其脚本包内含维护者侧 SDK，进入对方站点后请自行核对任何弹窗或签名请求。",
+    "desc": "YouTape 是基于 DeWEB 和 TapeRelay 的开源去中心化影视系统。观众无需注册或连接钱包即可观看。链上页面位于 X Layer 的 1.2.416.tape（7 个链上文件），片库与影片/海报/字幕经外部 TapeRelay 节点读取。",
+    "walletNote": "21nand system 自己从不连钱包，点开以后是对方的网站。",
     "tapeName": "1.2.416.tape",
-    "embedReason": "第三方网站一律不在桌面窗口内嵌入（防止冒充桌面界面，且 TapeKit 网关响应头含 frame-ancestors 'self' 禁止跨站嵌入），点击按钮在新标签打开。"
+    "embedReason": "第三方网站在新标签打开，不在桌面窗口内嵌入（且 TapeKit 网关响应头含 frame-ancestors self）。"
   },
-  "thirdParty": true
+  "owner": "community",
+  "author": "YouTape（1.2.416.tape）"
 }

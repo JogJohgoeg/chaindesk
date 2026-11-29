@@ -78,10 +78,20 @@ async function testLifecycle(browserName, browserType) {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.getElementById("boot-screen")?.classList.contains("hidden"), { timeout: 25000 });
 
-  // 初始默认安装数量与 catalog 一致
-  const defaultIds = catalog.packages.filter((p) => p.defaultInstalled || p.removable === false).map((p) => p.id);
-  const initIcons = await page.locator(".desk-icon").count();
-  assert(initIcons === defaultIds.length, `${browserName}: initIcons=${initIcons}, expected ${defaultIds.length}`);
+  // 初始桌面布局：顶层为 21nand 文件夹 + 默认装的别人的作品 + 系统软件
+  const defaultPkgs = catalog.packages.filter((p) => p.defaultInstalled || p.removable === false);
+  const defaultRootIds = defaultPkgs.filter((p) => p.owner === "community" || p.owner === "system").map((p) => p.id);
+  const defaultFolderIds = defaultPkgs.filter((p) => (p.owner || "21nand") === "21nand").map((p) => p.id);
+
+  assert(await page.locator('.desk-folder[data-folder-id="21nand"]').count() === 1, `${browserName}: 21nand folder missing`);
+  const initRootIcons = await page.locator('#desktop-icons .desk-icon[data-app-id]').count();
+  assert(initRootIcons === defaultRootIds.length, `${browserName}: initRootIcons=${initRootIcons}, expected ${defaultRootIds.length}`);
+
+  // 打开 21nand 文件夹并核验站长作品数量
+  await page.locator('.desk-folder[data-folder-id="21nand"]').click();
+  await page.waitForSelector('.win[data-win-id="folder-21nand"] .folder-body');
+  const initFolderIcons = await page.locator('.win[data-win-id="folder-21nand"] .desk-icon[data-app-id]').count();
+  assert(initFolderIcons === defaultFolderIds.length, `${browserName}: initFolderIcons=${initFolderIcons}, expected ${defaultFolderIds.length}`);
 
   // 打开「软件管理」
   await page.locator("#start-btn").click();
@@ -93,6 +103,10 @@ async function testLifecycle(browserName, browserType) {
 
   for (const pkg of removable) {
     const id = pkg.id;
+    const isFolderOwned = (pkg.owner || "21nand") === "21nand";
+    const iconSel = isFolderOwned
+      ? `.win[data-win-id="folder-21nand"] .desk-icon[data-app-id="${id}"]`
+      : `#desktop-icons .desk-icon[data-app-id="${id}"]`;
     const card = page.locator(`.pkg-card[data-pkg-id="${id}"]`);
 
     // 1) 确保先处于已安装状态（若是可选软件则点安装）
@@ -103,7 +117,7 @@ async function testLifecycle(browserName, browserType) {
       await card.locator('button[data-act="uninstall"]').waitFor({ timeout: 2000 });
       assert(Date.now() - t0 < 400, `${browserName}: install ${id} took >=400ms`);
     }
-    assert(await page.locator(`.desk-icon[data-app-id="${id}"]`).count() === 1, `${browserName}: ${id} icon missing after install`);
+    assert(await page.locator(iconSel).count() === 1, `${browserName}: ${id} icon missing after install (${iconSel})`);
 
     // 写入模拟应用数据，用于验证卸载时同步清掉 localStorage
     await page.evaluate((appId) => {
@@ -115,7 +129,7 @@ async function testLifecycle(browserName, browserType) {
     await card.locator('button[data-act="uninstall"]').click();
     await card.locator('button[data-act="install"]').waitFor({ timeout: 2000 });
     assert(Date.now() - t1 < 400, `${browserName}: uninstall ${id} took >=400ms`);
-    assert(await page.locator(`.desk-icon[data-app-id="${id}"]`).count() === 0, `${browserName}: ${id} icon still present after uninstall`);
+    assert(await page.locator(iconSel).count() === 0, `${browserName}: ${id} icon still present after uninstall`);
     assert(await page.locator(`.win[data-win-id="${id}"]`).count() === 0, `${browserName}: ${id} window still open after uninstall`);
     const leftoverData = await page.evaluate((appId) => localStorage.getItem(`chaindesk:app:${appId}:probeKey`), id);
     assert(leftoverData === null, `${browserName}: ${id} localStorage not cleaned on uninstall`);
@@ -123,7 +137,7 @@ async function testLifecycle(browserName, browserType) {
     // 3) 重新安装：核验图标恢复
     await card.locator('button[data-act="install"]').click();
     await card.locator('button[data-act="uninstall"]').waitFor({ timeout: 2000 });
-    assert(await page.locator(`.desk-icon[data-app-id="${id}"]`).count() === 1, `${browserName}: ${id} icon missing after reinstall`);
+    assert(await page.locator(iconSel).count() === 1, `${browserName}: ${id} icon missing after reinstall`);
     tested += 1;
   }
 
@@ -148,17 +162,17 @@ async function testLifecycle(browserName, browserType) {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.getElementById("boot-screen")?.classList.contains("hidden"), { timeout: 25000 });
   assert(requestedUninstalledScript.length === 0, `${browserName}: uninstalled script was requested: ${requestedUninstalledScript}`);
-  assert(await page.locator('.desk-icon[data-app-id="about"]').count() === 0, `${browserName}: uninstalled about reappeared after reload`);
+  assert(await page.locator('#desktop-icons .desk-icon[data-app-id="about"]').count() === 0, `${browserName}: uninstalled about reappeared after reload`);
 
   // 恢复默认并核验回到默认数量
   await page.locator("#start-btn").click();
   await page.locator('#sm-list .start-item[data-app-id="appstore"]').click();
   await page.waitForSelector("#pm-reset");
   await page.locator("#pm-reset").click();
-  const resetIcons = await page.locator(".desk-icon").count();
-  assert(resetIcons === defaultIds.length, `${browserName}: resetIcons=${resetIcons}, expected ${defaultIds.length}`);
+  const resetRootIcons = await page.locator('#desktop-icons .desk-icon[data-app-id]').count();
+  assert(resetRootIcons === defaultRootIds.length, `${browserName}: resetRootIcons=${resetRootIcons}, expected ${defaultRootIds.length}`);
 
-  // 移动端 390px 检查
+  // 移动端 390px 检查（含 21nand 文件夹与软件管理）
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const mpage = await mctx.newPage();
   const mErrors = [];
@@ -166,7 +180,14 @@ async function testLifecycle(browserName, browserType) {
   await mpage.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await mpage.waitForFunction(() => document.getElementById("boot-screen")?.classList.contains("hidden"), { timeout: 25000 });
   const mOverflow = await mpage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  await mpage.locator('.desk-icon[data-app-id="appstore"]').click();
+  await mpage.locator('.desk-folder[data-folder-id="21nand"]').click();
+  await mpage.waitForSelector('.win[data-win-id="folder-21nand"] .desk-icon[data-app-id="chainpc"]');
+  const mFolderOverflow = await mpage.evaluate(() => {
+    const w = document.querySelector('.win[data-win-id="folder-21nand"]');
+    return w.getBoundingClientRect().right > window.innerWidth + 1;
+  });
+  await mpage.locator('.win[data-win-id="folder-21nand"] .win-btn.close').click();
+  await mpage.locator('#desktop-icons .desk-icon[data-app-id="appstore"]').click();
   await mpage.waitForSelector('.win[data-win-id="appstore"] .pkg-card');
   const mStoreOverflow = await mpage.evaluate(() => {
     const w = document.querySelector('.win[data-win-id="appstore"]');
@@ -178,9 +199,9 @@ async function testLifecycle(browserName, browserType) {
   assert(errors.length === 0, `${browserName} errors: ${errors.join("; ")}`);
   assert(cspErrors.length === 0, `${browserName} cspErrors: ${cspErrors.join("; ")}`);
   assert(mErrors.length === 0, `${browserName} mobile errors: ${mErrors.join("; ")}`);
-  assert(!mOverflow && !mStoreOverflow, `${browserName} mobile overflow`);
+  assert(!mOverflow && !mFolderOverflow && !mStoreOverflow, `${browserName} mobile overflow`);
 
-  return { browser: browserName, testedRemovable: tested, totalPackages: catalog.packages.length, defaultInstalled: defaultIds.length, errors: 0, cspErrors: 0, mobileOverflow: false };
+  return { browser: browserName, testedRemovable: tested, totalPackages: catalog.packages.length, defaultInstalled: defaultPkgs.length, errors: 0, cspErrors: 0, mobileOverflow: false };
 }
 
 try {

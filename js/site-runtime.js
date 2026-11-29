@@ -7,9 +7,9 @@ const DEFAULT_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popup
 export function mountApp(container, { manifest }) {
   const ctrl = new AbortController();
   const web = manifest.web || {};
-  const isThirdParty = Boolean(manifest.thirdParty || manifest.group === "thirdparty");
-  // 第三方网站一律只显示卡片并在新标签打开，绝不在桌面窗口内嵌
-  const mode = isThirdParty ? "card" : (web.mode || "card");
+  const isCommunity = manifest.owner === "community";
+  // 别人的作品一律只显示卡片并在新标签打开，不嵌进桌面窗口
+  const mode = isCommunity ? "card" : (web.mode || "card");
   const sandbox = manifest.sandbox || DEFAULT_SANDBOX;
 
   if (mode === "iframe") {
@@ -141,9 +141,9 @@ function mountConfirmIframe(container, manifest, web, sandbox, signal) {
 
 function mountCard(container, manifest, web, signal) {
   const url = web.url || manifest.source;
-  const isThirdParty = Boolean(manifest.thirdParty || manifest.group === "thirdparty");
-  const thirdPartyNote = web.thirdPartyNote || (isThirdParty ? "这不是本站作者的作品，是站长看过后收录的链接，内容由对方负责。" : "");
-  const walletNote = web.walletNote || (isThirdParty ? "21nand system 自己从不连钱包，点开以后是对方的网站。" : "");
+  const isCommunity = manifest.owner === "community";
+  const authorName = manifest.author || "";
+  const walletNote = web.walletNote || "";
   const extraHtml = (web.extraLinks || [])
     .map((l) => `<a class="btn-ghost" href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escHtml(l.label)} ↗</a>`)
     .join("");
@@ -154,13 +154,14 @@ function mountCard(container, manifest, web, signal) {
         <div class="site-card-head">
           <span class="site-card-glyph">${escHtml(manifest.icon)}</span>
           <div>
-            <h3>${escHtml(manifest.name)}${isThirdParty ? ` <span class="pill warn">别人的软件</span>` : ""}</h3>
+            <h3>${escHtml(manifest.name)}</h3>
             <div class="mono site-card-url">${escHtml(url)}</div>
           </div>
         </div>
-        ${thirdPartyNote ? `<div class="about-warn" style="margin:6px 0"><strong>非本站作品：</strong>${escHtml(thirdPartyNote)}${walletNote ? `<br><strong>安全提醒：</strong>${escHtml(walletNote)}` : ""}</div>` : ""}
         <p class="site-card-desc">${escHtml(web.desc || manifest.summary)}</p>
-        ${web.embedReason ? `<p class="site-card-reason"><strong>为什么以卡片显示：</strong>${escHtml(web.embedReason)}</p>` : ""}
+        ${isCommunity ? `<p class="site-card-reason"><strong>作者：</strong>${escHtml(authorName || "第三方")}（不是本站作品）</p>` : ""}
+        ${walletNote ? `<p class="site-card-reason"><strong>提示：</strong>${escHtml(walletNote)}</p>` : ""}
+        ${web.embedReason ? `<p class="site-card-reason"><strong>打开方式：</strong>${escHtml(web.embedReason)}</p>` : ""}
         <div class="status-bar busy" id="cd-probe">
           <span class="status-dot"></span>
           <span id="cd-probe-text">正在探测在线状态…</span>

@@ -16,23 +16,17 @@ CATALOG_PATH = os.path.join(APPS_DIR, "catalog.json")
 HEADERS_PATH = os.path.join(ROOT, "_headers")
 
 DEFAULT_GROUPS = [
-    {"id": "core",       "label": "链上电脑"},
-    {"id": "sites",      "label": "主站展示"},
-    {"id": "tape",       "label": "Tape 与链上"},
-    {"id": "repos",      "label": "开源仓库"},
-    {
-        "id": "thirdparty",
-        "label": "别人的软件",
-        "note": "以下不是本站作者的作品，是站长看过后收录的链接，内容由对方负责，一律在新标签打开。",
-    },
+    {"id": "core",  "label": "链上电脑"},
+    {"id": "sites", "label": "主站展示"},
+    {"id": "tape",  "label": "Tape 与链上"},
+    {"id": "repos", "label": "开源仓库"},
 ]
 
-THIRD_PARTY_NOTE = "这不是本站作者的作品，是站长看过后收录的链接，内容由对方负责。"
 THIRD_PARTY_WALLET_NOTE = "21nand system 自己从不连钱包，点开以后是对方的网站。"
 
 CATALOG_SUMMARY_FIELDS = (
     "id", "name", "shortName", "summary", "icon", "version", "type",
-    "group", "defaultInstalled", "removable", "thirdParty", "source", "network", "window",
+    "group", "owner", "author", "defaultInstalled", "removable", "source", "network", "window",
 )
 
 
@@ -60,7 +54,7 @@ def regenerate_headers(catalog):
     origins = []
     seen = set()
     for pkg in catalog.get("packages", []):
-        if pkg.get("group") == "thirdparty" or pkg.get("thirdParty"):
+        if pkg.get("owner") == "community":
             continue
         net = pkg.get("network") or {}
         for orig in net.get("frameOrigins") or []:
@@ -99,13 +93,7 @@ def regenerate_headers(catalog):
 
 def sync_catalog_and_headers(order_ids=None):
     existing = load_json(CATALOG_PATH) if os.path.exists(CATALOG_PATH) else {}
-    groups = list(existing.get("groups") or DEFAULT_GROUPS)
-    by_id = {g["id"]: g for g in groups if isinstance(g, dict) and "id" in g}
-    for dg in DEFAULT_GROUPS:
-        if dg["id"] not in by_id:
-            groups.append(dict(dg))
-        elif dg.get("note") and not by_id[dg["id"]].get("note"):
-            by_id[dg["id"]]["note"] = dg["note"]
+    groups = [dict(g) for g in DEFAULT_GROUPS]
     prev_order = [p["id"] for p in existing.get("packages", []) if "id" in p]
     if order_ids is not None:
         prev_order = list(order_ids)
@@ -159,10 +147,14 @@ def cmd_add(args):
     origin = f"{u.scheme}://{u.netloc}"
     host = u.hostname or u.netloc
 
-    is_third = args.group == "thirdparty"
-    mode = "card" if is_third else args.mode
-    default_installed = False if is_third else bool(args.default)
-    embed = (not is_third) and (mode in ("iframe", "iframe-confirm"))
+    author_in = (args.author or "").strip()
+    is_community = bool(author_in) and author_in.lower() not in ("21nand", "21nand system")
+    owner = "community" if is_community else "21nand"
+    author = author_in if is_community else "21nand"
+    group = "community" if is_community else args.group
+    mode = "card" if is_community else args.mode
+    default_installed = bool(args.default)
+    embed = (not is_community) and (mode in ("iframe", "iframe-confirm"))
 
     domains = [host]
     tape_name = (args.tape_name or "").strip()
@@ -178,7 +170,9 @@ def cmd_add(args):
         "version": args.version,
         "type": "web",
         "entry": "./js/site-runtime.js",
-        "group": args.group,
+        "group": group,
+        "owner": owner,
+        "author": author,
         "defaultInstalled": default_installed,
         "removable": True,
         "source": args.url,
@@ -187,7 +181,7 @@ def cmd_add(args):
             "domains": domains,
             "frameOrigins": [origin] if embed else [],
         },
-        "window": {"width": 660 if is_third else 880, "height": 520 if is_third else 580},
+        "window": {"width": 660 if is_community else 880, "height": 500 if is_community else 580},
         "web": {
             "mode": mode,
             "url": args.url,
@@ -195,18 +189,18 @@ def cmd_add(args):
             "desc": args.desc or args.summary or args.name,
         },
     }
-    if is_third:
-        manifest["thirdParty"] = True
-        manifest["web"]["thirdPartyNote"] = THIRD_PARTY_NOTE
-        manifest["web"]["walletNote"] = args.wallet_note or THIRD_PARTY_WALLET_NOTE
+    if is_community and args.wallet_note:
+        manifest["web"]["walletNote"] = args.wallet_note
+    elif is_community and args.wallet:
+        manifest["web"]["walletNote"] = THIRD_PARTY_WALLET_NOTE
     if tape_name:
         manifest["web"]["tapeName"] = tape_name
     if embed:
         manifest["sandbox"] = "allow-scripts allow-same-origin allow-forms allow-popups"
     if mode == "card":
         default_reason = (
-            "第三方网站一律不在桌面窗口内嵌入（防止冒充桌面界面），点击按钮在新标签打开。"
-            if is_third
+            "第三方网站在新标签打开，不在桌面窗口内嵌入。"
+            if is_community
             else "以状态卡片接入，点击按钮在新标签打开。"
         )
         manifest["web"]["embedReason"] = args.reason or default_reason
@@ -258,11 +252,13 @@ def main():
     pa.add_argument("--summary", default="", help="一句话说明")
     pa.add_argument("--desc", default="", help="详细介绍（状态卡用）")
     pa.add_argument("--icon", default="", help="图标文字（1-2 字）")
-    pa.add_argument("--group", default="sites", choices=["core", "sites", "tape", "repos", "thirdparty"], help="分组（thirdparty 自动强制卡片、不默认装、不放开 frame-src）")
-    pa.add_argument("--mode", default="iframe", choices=["iframe", "iframe-confirm", "card"], help="展示方式（thirdparty 一律强制 card）")
+    pa.add_argument("--author", default="", help="作者名：填别人名字即自动归为别人的作品（直接摆桌面、默认装、强制新标签卡片、不放开 frame-src）；留空则归入 21nand 文件夹")
+    pa.add_argument("--group", default="sites", choices=["core", "sites", "tape", "repos"], help="21nand 文件夹内的小分组（仅站长自己的作品使用）")
+    pa.add_argument("--mode", default="iframe", choices=["iframe", "iframe-confirm", "card"], help="展示方式（别人的作品一律强制 card）")
     pa.add_argument("--reason", default="", help="卡片模式下的不嵌入说明")
     pa.add_argument("--tape-name", default="", help="可选：对应的 .tape 链上名字（开启只读链上文件核查按钮）")
-    pa.add_argument("--wallet-note", default="", help="可选：第三方卡片上的钱包安全提醒文案")
+    pa.add_argument("--wallet", action="store_true", help="对方网站可能连钱包时，在卡片加上「21nand system 自己从不连钱包」提醒")
+    pa.add_argument("--wallet-note", default="", help="可选：自定义钱包提醒文案")
     pa.add_argument("--version", default="1.0.0", help="版本号")
     pa.add_argument("--default", dest="default", action="store_true", default=True, help="默认安装（默认开启）")
     pa.add_argument("--no-default", dest="default", action="store_false", help="不默认安装，需在软件管理点安装")

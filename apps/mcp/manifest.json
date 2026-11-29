@@ -25,5 +25,7 @@
   "tool": {
     "desc": "让 AI 助手直接读、直接运行 TapeOut 链上电路与链上网站的 MCP 服务。免费，不用钱包，不用登录。",
     "embedReason": "说明页响应头含 frame-ancestors 'none' 禁止嵌入；但 /mcp 接口开放跨站访问，已做成桌内只读查询工具。"
-  }
+  },
+  "owner": "21nand",
+  "author": "21nand"
 }

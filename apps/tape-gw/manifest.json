@@ -26,5 +26,7 @@
   "tool": {
     "desc": "tape:// 网关引导页：输入链上名字跳到对应子域名，由 Service Worker 直接从链上读取并按哈希核对。",
     "embedReason": "网关依赖 Service Worker 接管同源请求，跨站 iframe 下受浏览器隔离限制；桌内改做真查 .tape 名字与链上文件清单工具。"
-  }
+  },
+  "owner": "21nand",
+  "author": "21nand"
 }
