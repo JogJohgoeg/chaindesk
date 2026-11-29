@@ -116,6 +116,12 @@ def regenerate_headers(catalog):
     if has_local_sandbox:
         sandbox_block = (
             "\n"
+            "/apps/tapebrowser/sandbox\n"
+            "  ! X-Frame-Options\n"
+            "  ! Content-Security-Policy\n"
+            "  X-Frame-Options: SAMEORIGIN\n"
+            "  Content-Security-Policy: frame-ancestors 'self'\n"
+            "\n"
             "/apps/tapebrowser/sandbox.html\n"
             "  ! X-Frame-Options\n"
             "  ! Content-Security-Policy\n"

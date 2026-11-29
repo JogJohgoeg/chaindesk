@@ -5,6 +5,12 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://bsc-dataseed.bnbchain.org https://bsc-dataseed1.bnbchain.org https://bsc-dataseed2.bnbchain.org https://bsc-rpc.publicnode.com https://rpc.xlayer.tech https://mcp.aihashrate.stream https://nand.aihashrate.stream https://aihashrate.stream https://www.aihashrate.stream https://jogjohgoeg.github.io https://s.aihashrate.stream https://tape.aihashrate.stream https://282-732.tapekit.org https://1-2-245.aihashrate.stream https://288-732.aihashrate.stream https://21nand.bem.city https://github.com https://1-2-416.tapekit.org https://kanju.ai https://bsc-mainnet.public.blastapi.io https://bsc.drpc.org https://xlayer-mainnet.rpc.sentio.xyz https://xlayer.drpc.org https://196.rpc.thirdweb.com https://base-rpc.publicnode.com https://mainnet.base.org https://base.drpc.org https://1rpc.io; frame-src 'self' https://nand.aihashrate.stream https://aihashrate.stream https://www.aihashrate.stream https://jogjohgoeg.github.io https://mcp.aihashrate.stream https://s.aihashrate.stream; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
 
+/apps/tapebrowser/sandbox
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+
 /apps/tapebrowser/sandbox.html
   ! X-Frame-Options
   ! Content-Security-Policy
