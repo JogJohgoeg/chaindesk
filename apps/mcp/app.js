@@ -7,43 +7,65 @@ export function mountApp(container, { manifest, storage }) {
   const lastCircuit = storage.get("lastCircuit", "279.732");
 
   container.innerHTML = `
-    <div class="site-card-wrap">
-      <div class="site-card">
-        <div class="site-card-head">
-          <span class="site-card-glyph">${escHtml(manifest.icon)}</span>
-          <div>
-            <h3>${escHtml(manifest.name)}</h3>
-            <div class="mono site-card-url">${escHtml(MCP_ENDPOINT)}</div>
+    <div class="site-win">
+      <div class="site-subbar" role="tablist" aria-label="TapeOut MCP 视图切换">
+        <button type="button" class="q-chip active" id="mcp-tab-tool" role="tab" aria-selected="true">只读查询工具</button>
+        <button type="button" class="q-chip" id="mcp-tab-web" role="tab" aria-selected="false">官网说明页（内嵌）</button>
+        <a class="btn-ghost btn-sm" style="margin-left:auto" href="${escHtml(manifest.source)}" target="_blank" rel="noopener noreferrer">新标签打开 ↗</a>
+      </div>
+
+      <div id="mcp-pane-tool" class="site-card-wrap" style="flex:1;min-height:0">
+        <div class="site-card">
+          <div class="site-card-head">
+            <span class="site-card-glyph">${escHtml(manifest.icon)}</span>
+            <div>
+              <h3>${escHtml(manifest.name)}</h3>
+              <div class="mono site-card-url">${escHtml(MCP_ENDPOINT)}</div>
+            </div>
+          </div>
+          <p class="site-card-desc">${escHtml(manifest.tool?.desc || manifest.summary)}</p>
+          <p class="site-card-reason">${escHtml(manifest.tool?.embedReason || "")}</p>
+
+          <div class="status-bar busy" id="mcp-probe">
+            <span class="status-dot"></span>
+            <span id="mcp-probe-text">正在探测 /mcp 接口…</span>
+          </div>
+
+          <div class="term-quick" style="margin:4px 0">
+            <button type="button" class="btn-ghost btn-sm" id="mcp-btn-tools">列出全部工具</button>
+            <button type="button" class="btn-ghost btn-sm" id="mcp-btn-sites">读取站点总表</button>
+            <button type="button" class="btn-ghost btn-sm" id="mcp-btn-c279">查电路 279.732（21门开车）</button>
+            <button type="button" class="btn-ghost btn-sm" id="mcp-btn-c283">查电路 283.732</button>
+            <button type="button" class="btn-ghost btn-sm" id="mcp-btn-open-web">窗内看官网说明页</button>
+          </div>
+
+          <form id="mcp-circuit-form" class="field-row" style="margin-bottom:4px">
+            <div class="field" style="flex:2 1 160px">
+              <label for="mcp-c-in">查任意链上电路（circuit_info，只读）</label>
+              <input id="mcp-c-in" class="mono" type="text" placeholder="例如 279.732 或 1.2.245">
+            </div>
+            <div style="display:flex;gap:6px;align-items:flex-end">
+              <button type="submit" class="btn" id="mcp-c-go">查询电路</button>
+            </div>
+          </form>
+
+          <div id="mcp-out" class="site-tool-out">
+            <div class="dim">点上方任意按钮直接向公开只读 MCP 发起查询（仅开放只读工具，已过滤持有人钱包地址）。</div>
           </div>
         </div>
-        <p class="site-card-desc">${escHtml(manifest.tool?.desc || manifest.summary)}</p>
-        <p class="site-card-reason">${escHtml(manifest.tool?.embedReason || "")}</p>
+      </div>
 
-        <div class="status-bar busy" id="mcp-probe">
-          <span class="status-dot"></span>
-          <span id="mcp-probe-text">正在探测 /mcp 接口…</span>
-        </div>
-
-        <div class="term-quick" style="margin:4px 0">
-          <button type="button" class="btn-ghost btn-sm" id="mcp-btn-tools">列出全部工具</button>
-          <button type="button" class="btn-ghost btn-sm" id="mcp-btn-sites">读取站点总表</button>
-          <button type="button" class="btn-ghost btn-sm" id="mcp-btn-c279">查电路 279.732（21门开车）</button>
-          <button type="button" class="btn-ghost btn-sm" id="mcp-btn-c283">查电路 283.732</button>
-          <a class="btn-ghost btn-sm" href="${escHtml(manifest.source)}" target="_blank" rel="noopener noreferrer">MCP 说明页 ↗</a>
-        </div>
-
-        <form id="mcp-circuit-form" class="field-row" style="margin-bottom:4px">
-          <div class="field" style="flex:2 1 160px">
-            <label for="mcp-c-in">查任意链上电路（circuit_info，只读）</label>
-            <input id="mcp-c-in" class="mono" type="text" placeholder="例如 279.732 或 1.2.245">
+      <div id="mcp-pane-web" class="site-win hidden" style="flex:1;min-height:0">
+        <div class="site-bar">
+          <span class="status-dot busy" id="mcp-web-dot"></span>
+          <span class="site-bar-url mono">${escHtml(manifest.source.replace(/^https:\/\//, ""))}</span>
+          <span class="site-bar-msg" id="mcp-web-msg">点击切换到此页签时加载…</span>
+          <div class="site-bar-actions">
+            <button type="button" class="btn-ghost btn-sm" id="mcp-web-reload">刷新</button>
           </div>
-          <div style="display:flex;gap:6px;align-items:flex-end">
-            <button type="submit" class="btn" id="mcp-c-go">查询电路</button>
-          </div>
-        </form>
-
-        <div id="mcp-out" class="site-tool-out">
-          <div class="dim">点上方任意按钮直接向公开只读 MCP 发起查询（仅开放只读工具，已过滤持有人钱包地址）。</div>
+        </div>
+        <div class="site-frame-wrap">
+          <iframe id="mcp-web-frame" class="site-iframe" title="TapeOut MCP 官网说明页" referrerpolicy="no-referrer" sandbox="allow-popups"></iframe>
         </div>
       </div>
     </div>
@@ -141,6 +163,47 @@ export function mountApp(container, { manifest, storage }) {
       if (err?.name !== "AbortError") outEl.innerHTML = `<div class="bad">出错：${escHtml(err?.message || err)}</div>`;
     }
   }
+
+  const tabTool = $("#mcp-tab-tool");
+  const tabWeb = $("#mcp-tab-web");
+  const paneTool = $("#mcp-pane-tool");
+  const paneWeb = $("#mcp-pane-web");
+  const webDot = $("#mcp-web-dot");
+  const webMsg = $("#mcp-web-msg");
+  const webFrame = $("#mcp-web-frame");
+  let webLoaded = false;
+  let webT0 = 0;
+
+  function loadWebFrame() {
+    webT0 = performance.now();
+    webDot.className = "status-dot busy";
+    webMsg.textContent = "正在加载官网说明页…";
+    webFrame.src = manifest.source;
+    webLoaded = true;
+  }
+
+  webFrame.addEventListener("load", () => {
+    if (!webLoaded) return;
+    const ms = Math.round(performance.now() - webT0);
+    webDot.className = "status-dot ok";
+    webMsg.textContent = `已加载（${ms} ms）`;
+  });
+
+  function switchTab(mode) {
+    const isWeb = mode === "web";
+    tabTool.classList.toggle("active", !isWeb);
+    tabTool.setAttribute("aria-selected", String(!isWeb));
+    tabWeb.classList.toggle("active", isWeb);
+    tabWeb.setAttribute("aria-selected", String(isWeb));
+    paneTool.classList.toggle("hidden", isWeb);
+    paneWeb.classList.toggle("hidden", !isWeb);
+    if (isWeb && !webLoaded) loadWebFrame();
+  }
+
+  tabTool.addEventListener("click", () => switchTab("tool"));
+  tabWeb.addEventListener("click", () => switchTab("web"));
+  $("#mcp-btn-open-web").addEventListener("click", () => switchTab("web"));
+  $("#mcp-web-reload").addEventListener("click", loadWebFrame);
 
   $("#mcp-btn-tools").addEventListener("click", runToolsList);
   $("#mcp-btn-sites").addEventListener("click", runListSites);

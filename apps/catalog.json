@@ -395,7 +395,7 @@
       "shortName": "Tape MCP",
       "summary": "只读查工具、站点总表与链上电路信息",
       "icon": "MP",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "tool",
       "group": "tape",
       "owner": "21nand",
@@ -408,11 +408,13 @@
         "domains": [
           "mcp.aihashrate.stream"
         ],
-        "frameOrigins": []
+        "frameOrigins": [
+          "https://mcp.aihashrate.stream"
+        ]
       },
       "window": {
-        "width": 740,
-        "height": 560
+        "width": 780,
+        "height": 580
       },
       "manifest": "apps/mcp/manifest.json"
     },

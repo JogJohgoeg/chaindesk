@@ -4,7 +4,7 @@
   "shortName": "Tape MCP",
   "summary": "只读查工具、站点总表与链上电路信息",
   "icon": "MP",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "tool",
   "entry": "./apps/mcp/app.js",
   "group": "tape",
@@ -16,15 +16,17 @@
     "domains": [
       "mcp.aihashrate.stream"
     ],
-    "frameOrigins": []
+    "frameOrigins": [
+      "https://mcp.aihashrate.stream"
+    ]
   },
   "window": {
-    "width": 740,
-    "height": 560
+    "width": 780,
+    "height": 580
   },
   "tool": {
     "desc": "让 AI 助手直接读、直接运行 TapeOut 链上电路与链上网站的 MCP 服务。免费，不用钱包，不用登录。",
-    "embedReason": "说明页响应头含 frame-ancestors 'none' 禁止嵌入；但 /mcp 接口开放跨站访问，已做成桌内只读查询工具。"
+    "embedReason": "说明页已放开给 21nand 三个入口内嵌；窗口顶部可切换「只读查询工具（默认）」与「官网说明页（内嵌）」。"
   },
   "owner": "21nand",
   "author": "21nand"
